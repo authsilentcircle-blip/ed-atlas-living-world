@@ -13,7 +13,7 @@
   <div class="app-shell">
     <header class="topbar">
       <a class="brand" href="./" aria-label="ATLAS home"><span class="brand-mark">A</span><span><b>ATLAS</b><small>LIVING WORLD LAB</small></span></a>
-      <div class="top-meta"><span class="live-dot"></span><span id="run-state">SIMULATION PAUSED</span><span class="version">v0.2.0</span></div>
+      <div class="top-meta"><span class="live-dot"></span><span id="run-state">SIMULATION PAUSED</span><span class="version">v0.3.0</span></div>
       <button id="help-button" class="icon-button" aria-label="About ATLAS">?</button>
     </header>
     <main>
@@ -25,13 +25,13 @@
         </div>
         <aside class="side-stack">
           <section class="panel metrics-panel"><div class="panel-heading compact"><div><span class="eyebrow">LIVE ECOLOGY</span><h2>Population</h2></div><span class="live-pill">LIVE</span></div><div class="metric-grid">
-            <div class="metric"><span>PLANTS</span><strong id="plant-count">—</strong><small id="plant-trend">biomass units</small></div><div class="metric"><span>GRAZERS</span><strong id="grazer-count">—</strong><small id="grazer-trend">herbivores</small></div><div class="metric"><span>PREDATORS</span><strong id="predator-count">—</strong><small id="predator-trend">carnivores</small></div><div class="metric"><span>WATER</span><strong id="water-count">—</strong><small>surface availability</small></div>
+            <div class="metric"><span>PLANTS</span><strong id="plant-count">—</strong><small id="plant-trend">biomass units</small></div><div class="metric"><span>GRAZERS</span><strong id="grazer-count">—</strong><small id="grazer-trend">herbivores</small></div><div class="metric"><span>PREDATORS</span><strong id="predator-count">—</strong><small id="predator-trend">carnivores</small></div><div class="metric"><span>WATER</span><strong id="water-count">—</strong><small>surface availability</small></div><div class="metric"><span>SOIL NUTRIENTS</span><strong id="nutrient-count">—</strong><small>mineral nutrient index</small></div><div class="metric"><span>DETRITUS</span><strong id="detritus-count">—</strong><small>dead organic matter index</small></div>
           </div><div class="health-row"><span>ECOSYSTEM PRESSURE</span><strong id="pressure-label">BALANCED</strong></div><div class="pressure-track"><span id="pressure-bar"></span></div></section>
           <section class="panel experiment-panel"><div class="panel-heading compact"><div><span class="eyebrow">FIELD INTERVENTIONS</span><h2>Change the world</h2></div></div>
             <label class="control-label" for="rain-slider">Rainfall <output id="rain-output">55%</output></label><input id="rain-slider" type="range" min="0" max="100" value="55">
             <label class="control-label" for="temperature-slider">Temperature <output id="temperature-output">18°C</output></label><input id="temperature-slider" type="range" min="-10" max="40" value="18">
             <label class="control-label" for="fertility-slider">Soil fertility <output id="fertility-output">60%</output></label><input id="fertility-slider" type="range" min="0" max="100" value="60">
-            <div class="intervention-buttons"><button data-event="drought">Trigger drought</button><button data-event="rain">Rainstorm</button><button data-event="fire">Wildfire</button><button data-event="cold">Cold snap</button></div><p class="micro-note">Interventions alter model parameters; outcomes depend on current world state.</p>
+            <div class="intervention-buttons"><button data-event="drought">Trigger drought</button><button data-event="rain">Rainstorm</button><button data-event="fire">Wildfire</button><button data-event="cold">Cold snap</button><button data-event="fertilize">Nutrient pulse</button><button data-event="runoff">Nutrient runoff</button></div><p class="micro-note">Interventions alter model parameters; outcomes depend on current world state.</p>
           </section>
         </aside>
       </section>
@@ -40,7 +40,7 @@
     </main>
     <footer><span>ATLAS / OPEN EXPERIMENTAL SIMULATOR</span><span>MODEL: SPATIAL RESOURCE + TROPHIC DYNAMICS</span><span>NOT A CLIMATE FORECAST</span></footer>
   </div>
-  <dialog id="about-dialog"><div class="dialog-inner"><button id="close-help" class="dialog-close" aria-label="Close">×</button><p class="eyebrow">ABOUT THIS EXPERIMENT</p><h2>Small rules. Complex outcomes.</h2><p>ATLAS is an experimental, spatial ecosystem model. Plants respond to water, temperature and soil fertility. Grazers consume vegetation. Predators hunt grazers. Birth, mortality, dispersal and seasonal forcing create changing population patterns.</p><p><b>Important:</b> This is a simplified educational model, not a validated Earth-system model. Its parameters are illustrative. It does not predict real-world climate, biodiversity or extinction risk.</p><p>Use controlled experiments: change one variable, run several years, compare the history, then reset and repeat.</p><button id="close-help-bottom" class="primary-button">Back to the world</button></div></dialog>
+  <dialog id="about-dialog"><div class="dialog-inner"><button id="close-help" class="dialog-close" aria-label="Close">×</button><p class="eyebrow">ABOUT THIS EXPERIMENT</p><h2>Small rules. Complex outcomes.</h2><p>ATLAS is an experimental, spatial ecosystem model. Plants respond to water, temperature, soil productivity and mineral nutrients. Dead plant matter decomposes and returns nutrients to soil. Grazers consume vegetation; waste and mortality add organic matter back to the detritus pool. Predators hunt grazers. Seasonal forcing links these processes.</p><p><b>Important:</b> This is a simplified educational model, not a validated Earth-system model. Nutrient uptake, litter input, decomposition and mineralization use illustrative rates. It does not predict real-world climate, biodiversity or extinction risk.</p><p>Use controlled experiments: change one variable, run several years, compare the history, then reset and repeat. Nutrient pulse and runoff interventions let you test how nutrient availability changes vegetation and trophic dynamics.</p><button id="close-help-bottom" class="primary-button">Back to the world</button></div></dialog>
   <script type="module" src="./src/main.js"></script>
 </body>
 </html>

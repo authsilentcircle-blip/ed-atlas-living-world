@@ -1,35 +1,54 @@
 # ATLAS — Living World Lab
 
-Version 0.2.0 · Static mobile-first browser application · No dependencies or API keys.
+Version 0.3.0 · Static mobile-first browser application · No runtime dependencies or API keys.
 
-ATLAS is an experimental spatial ecosystem simulator. Change rainfall, temperature or soil fertility, run the world, and compare population trajectories.
+ATLAS is an experimental spatial ecosystem simulator. Change rainfall, temperature or soil productivity, run the world, and compare population and nutrient trajectories.
+
+## v0.3: a simplified soil nutrient cycle
+
+The model now tracks two additional spatial pools:
+
+- **Soil mineral nutrients:** plants take up nutrients as they grow; decomposition returns a fraction of organic matter to the mineral pool.
+- **Detritus:** plant litter, unassimilated grazing and a fraction of animal mortality enter the dead-organic-matter pool.
+
+Decomposition depends on local moisture and temperature. Plant growth is limited by the scarcest of water, thermal suitability and nutrient availability. Two interventions let you test a nutrient pulse and a simplified nutrient-runoff loss. Existing v0.2 saves are migrated by initializing the new pools; v0.3 saves preserve them.
 
 ## Features
+
 - Procedural terrain and water distribution from a seeded random generator.
 - Seasonal environmental forcing and grid-based plant growth.
 - Herbivore grazing, reproduction and mortality; predator-prey interactions and local dispersal.
-- Drought, rainstorm, wildfire and cold-snap interventions.
+- Water, plant biomass, herbivore, predator, soil nutrient and detritus indicators.
+- Drought, rainstorm, wildfire, cold snap, nutrient pulse and nutrient-runoff interventions.
 - Population history chart, event log, local save/load and offline-capable service-worker shell.
-- Responsive mobile interface; no external libraries, backend, build step or paid key.
+- Responsive mobile interface; no external runtime libraries, backend or paid key.
 
 ## Model limitations
-This is a compact educational model, not a scientifically calibrated Earth-system model. Values are dimensionless or illustrative. Hydrology and trophic dynamics are simplified. It does not resolve fluid dynamics, nutrient cycles, genetics, species-specific life histories, real climate fields or landscape-scale fire physics. Population displays are relative model indices, not literal animal counts. Do not use it for environmental forecasting, conservation decisions or policy.
 
-## Run
+This is a compact educational model, not a scientifically calibrated Earth-system model. All rates and pool conversion factors are illustrative teaching parameters. The nutrient cycle is intentionally simplified: it does not represent chemical species, microbial communities, soil horizons, leaching chemistry, nitrogen fixation, phosphorus weathering, plant functional types or measured stoichiometric ratios. Hydrology and trophic dynamics are also simplified. Population displays are relative model indices, not literal animal counts. Do not use it for environmental forecasting, conservation decisions or policy.
+
+## Run and test
+
 Host this folder on any static web host (GitHub Pages works). Opening index.html with file:// may block JavaScript modules.
 
-## Experiments
-1. Run a baseline world for 30 simulated years and save the population history.
-2. Reset, lower rainfall, and compare plant and grazer trajectories.
-3. Hold rainfall constant and vary temperature only.
-4. Trigger wildfire in a mature vegetation state.
-5. Repeat with multiple seeds to understand stochastic variation.
+- `npm test` runs the zero-dependency model smoke tests with Node.js 22 or later.
+- GitHub Actions runs these tests before publishing the Pages site.
+
+## Suggested controlled experiments
+
+1. Run a baseline world for 30 simulated years and record vegetation and nutrient indices.
+2. Reset with the same seed, trigger a nutrient pulse, and compare trajectories.
+3. Repeat with nutrient runoff to test nutrient limitation.
+4. Hold temperature constant and compare wet versus dry conditions.
+5. Repeat each experiment across multiple seeds; do not infer a general effect from one stochastic run.
 
 ## Architecture
-- src/world.js — state, seeded initialization, update rules, interventions and persistence.
-- src/render.js — canvas rendering and time-series plot.
-- src/ui.js — DOM bindings and controls.
-- src/main.js — lifecycle and animation loop.
-- sw.js — static asset cache.
+
+- `src/world.js` — state, seeded initialization, update rules, nutrient pools, interventions and persistence.
+- `src/render.js` — canvas rendering and time-series plot.
+- `src/ui.js` — DOM bindings and controls.
+- `src/main.js` — lifecycle and animation loop.
+- `sw.js` — static asset cache.
+- `tests/model-smoke.mjs` — deterministic model, nutrient intervention and save-migration checks.
 
 MIT License. See LICENSE.
