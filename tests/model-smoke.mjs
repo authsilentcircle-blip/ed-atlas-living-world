@@ -161,3 +161,9 @@ assert.equal(reborn.year,1,"completed world cycles restart at year one");
 assert.ok(reborn.legacyArchive.length>=1,"archive records the previous world");
 assert.ok(reborn.civilization.memory.length>=apocalypse.civilization.memory.length,"immortal AI carries prior memory");
 assert.equal(reborn.civilization.leader.title,"Immortal Steward","AI steward persists across cycles");
+
+// Gemini model policy regression: never prioritize retired Gemini 2.x models.
+const geminiUi = await (await import("node:fs/promises")).readFile(new URL("../src/ui.js", import.meta.url), "utf8");
+assert.match(geminiUi, /\["gemini-3\.5-flash-lite"/, "Gemini 3.5 Flash-Lite is the first model preference");
+assert.doesNotMatch(geminiUi, /gemini-2\.[05]-flash/, "retired Gemini 2.x models are not selected");
+assert.match(geminiUi, /generationConfig: \{ maxOutputTokens \}/, "3.5 Flash-Lite request omits unsupported sampling parameters");
