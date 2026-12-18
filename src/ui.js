@@ -1,18 +1,34 @@
 import { getStats, seasonName } from "./world.js";
 import { runPairedExperiment } from "./experiments.js";
-import { renderWorld, renderHistory } from "./render.js";
+import { renderWorld, renderHistory, renderWildlife } from "./render.js";
 
 const $ = id => document.getElementById(id);
 const fmt = value => Math.round(value).toLocaleString("en-IN");
 
 export function createUI(getWorld, actions) {
   const worldCanvas = $("world-canvas"), historyCanvas = $("history-canvas");
+  const wildlifeCanvas = $("wildlife-canvas");
   const worldContext = worldCanvas.getContext("2d"), historyContext = historyCanvas.getContext("2d");
+  const wildlifeContext = wildlifeCanvas.getContext("2d");
+  let visualSeason = getWorld().season, previousSeason = visualSeason, seasonChangedAt = 0;
+
+  function drawWildlife(now = performance.now(), animate = getWorld().running) {
+    const world = getWorld();
+    if (world.season !== visualSeason) {
+      previousSeason = visualSeason;
+      visualSeason = world.season;
+      seasonChangedAt = now;
+    }
+    const blend = seasonChangedAt ? Math.min(1, (now - seasonChangedAt) / 850) : 1;
+    renderWildlife(wildlifeContext, world, now, animate, previousSeason, visualSeason, blend);
+    if (blend >= 1) previousSeason = visualSeason;
+  }
 
   function draw() {
     const world = getWorld(), stats = getStats(world);
     renderWorld(worldContext, world);
     renderHistory(historyContext, world.history);
+    drawWildlife();
 
     $("year-value").textContent = String(world.year).padStart(4, "0");
     $("season-value").textContent = seasonName[world.season] + " · YEAR " + world.year;
@@ -134,5 +150,5 @@ export function createUI(getWorld, actions) {
     setTimeout(() => element.remove(), 1900);
   }
 
-  return { draw, syncControls };
+  return { draw, drawWildlife, syncControls };
 }

@@ -74,8 +74,6 @@ export function renderWorld(ctx, world) {
   drawWaterDetails(ctx, world, sx, sy, seed);
   drawContours(ctx, world, sx, sy);
   drawVegetation(ctx, world, sx, sy, seed);
-  drawCreatures(ctx, world.grazers, sx, sy, C.gold, seed, 0);
-  drawCreatures(ctx, world.predators, sx, sy, C.rust, seed, 1);
 
   const shade = ctx.createLinearGradient(0, 0, 0, H);
   shade.addColorStop(0, "rgba(7,20,24,.04)");
@@ -155,29 +153,152 @@ function drawVegetation(ctx, w, sx, sy, seed) {
   ctx.restore();
 }
 
-function drawCreatures(ctx, field, sx, sy, fill, seed, predator) {
+
+const SEASON_TINTS = [
+  [174, 207, 160], // spring
+  [237, 196, 126], // summer
+  [203, 142, 91],  // autumn
+  [142, 183, 205]  // winter
+];
+
+export function renderWildlife(ctx, world, time = 0, animate = true,
+  seasonFrom = world.season, seasonTo = world.season, seasonBlend = 1) {
   const { width, height } = CONFIG;
+  const W = ctx.canvas.width, H = ctx.canvas.height;
+  const sx = W / width, sy = H / height;
+  ctx.clearRect(0, 0, W, H);
+
+  // Gentle, presentation-only seasonal tint. Ecology remains in world.js.
+  const tint = mix(SEASON_TINTS[seasonFrom] || SEASON_TINTS[0],
+    SEASON_TINTS[seasonTo] || SEASON_TINTS[0], clamp(seasonBlend));
+  ctx.fillStyle = `rgba(${tint[0]},${tint[1]},${tint[2]},.045)`;
+  ctx.fillRect(0, 0, W, H);
+
+  drawMovingAnimals(ctx, world, world.grazers, sx, sy, C.gold, time, animate, false);
+  drawMovingAnimals(ctx, world, world.predators, sx, sy, C.rust, time, animate, true);
+  drawSeasonParticles(ctx, world, W, H, time);
+}
+
+function drawMovingAnimals(ctx, world, field, sx, sy, fill, time, animate, predator) {
+  const { width, height } = CONFIG;
+  const seed = (Number(world.seed) || 1) + (predator ? 701 : 401);
   ctx.save();
-  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
-    const amount = field[y * width + x];
-    if (amount < .09) continue;
-    const chance = clamp(amount * (predator ? 1.9 : 2.7));
-    if (hash(x, y, seed + (predator ? 701 : 401)) > chance) continue;
-    const px = (x + .5) * sx, py = (y + .5) * sy;
-    const s = sx * (predator ? .28 : .24);
-    ctx.translate(px, py);
-    ctx.fillStyle = "rgba(10,24,25,.35)";
-    ctx.beginPath(); ctx.ellipse(s * .12, s * .48, s * 1.1, s * .38, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = fill;
-    ctx.beginPath(); ctx.ellipse(0, 0, s * 1.05, s * .62, -.12, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.arc(s * .82, -s * .12, s * .39, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = fill; ctx.lineWidth = Math.max(.8, s * .18);
-    for (const leg of [-.55, .35]) {
-      ctx.beginPath(); ctx.moveTo(s * leg, s * .35); ctx.lineTo(s * (leg - .12), s * .9); ctx.stroke();
+  for (let y = 1; y < height - 1; y++) for (let x = 1; x < width - 1; x++) {
+    const i = y * width + x, amount = field[i];
+    if (amount < .075 || world.elevation[i] < .43) continue;
+    const baseChance = clamp(amount * (predator ? 1.9 : 2.7));
+    if (hash(x, y, seed) > baseChance) continue;
+    const count = Math.min(predator ? 2 : 3, 1 + Math.floor(amount * 1.15));
+    for (let k = 0; k < count; k++) {
+      const phase = hash(x * 7 + k * 13, y * 11 + k * 5, seed + 29) * Math.PI * 2;
+      const driftX = animate ? Math.sin(time * .00115 + phase) * .22 : 0;
+      const driftY = animate ? Math.cos(time * .00091 + phase) * .12 : 0;
+      const px = (x + .5 + driftX) * sx;
+      const py = (y + .5 + driftY) * sy;
+      const stride = animate ? Math.sin(time * .012 + phase) : 0;
+      drawAnimal(ctx, px, py, sx, fill, phase, stride, predator,
+        Math.max(.8, sx * (predator ? .59 : .67)));
     }
-    ctx.fillStyle = "#27352f";
-    ctx.beginPath(); ctx.arc(s * .96, -s * .2, Math.max(.7, s * .07), 0, Math.PI * 2); ctx.fill();
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
+  }
+  ctx.restore();
+}
+
+function drawAnimal(ctx, x, y, cell, fill, phase, stride, predator, size) {
+  const facing = Math.sin(phase * 1.7) > 0 ? 1 : -1;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(facing, 1);
+  const s = size;
+  ctx.fillStyle = "rgba(8,22,23,.38)";
+  ctx.beginPath();
+  ctx.ellipse(s * .08, s * .48, s * 1.13, s * .32, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Body, shoulder and neck are deliberately stylized rather than species-specific.
+  ctx.fillStyle = fill;
+  ctx.beginPath();
+  ctx.ellipse(0, 0, s * 1.05, s * .53, -.06, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(s * .48, -s * .14);
+  ctx.quadraticCurveTo(s * .72, -s * .72, s * 1.03, -s * .47);
+  ctx.lineTo(s * .91, s * .05);
+  ctx.closePath();
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(s * 1.05, -s * .43, s * .34, 0, Math.PI * 2);
+  ctx.fill();
+
+  if (predator) {
+    ctx.fillStyle = "rgba(79,45,38,.48)";
+    ctx.beginPath();
+    ctx.ellipse(-s * .12, -s * .13, s * .72, s * .2, -.08, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = fill;
+    ctx.lineWidth = Math.max(.8, s * .13);
+    ctx.beginPath();
+    ctx.moveTo(-s * .88, -s * .04);
+    ctx.quadraticCurveTo(-s * 1.35, -s * .3, -s * 1.5, -s * .04);
+    ctx.stroke();
+    ctx.fillStyle = "#f2d5b4";
+    ctx.beginPath(); ctx.moveTo(s * .88, -s * .69); ctx.lineTo(s * 1.0, -s * 1.02);
+    ctx.lineTo(s * 1.13, -s * .67); ctx.fill();
+  } else {
+    ctx.strokeStyle = "rgba(255,239,190,.84)";
+    ctx.lineWidth = Math.max(.75, s * .085);
+    ctx.beginPath();
+    ctx.moveTo(s * .92, -s * .68); ctx.lineTo(s * .84, -s * .98);
+    ctx.lineTo(s * .73, -s * 1.05);
+    ctx.moveTo(s * 1.03, -s * .69); ctx.lineTo(s * 1.12, -s * .98);
+    ctx.lineTo(s * 1.25, -s * 1.02);
+    ctx.stroke();
+  }
+
+  ctx.strokeStyle = "rgba(56,48,35,.9)";
+  ctx.lineWidth = Math.max(.8, s * .13);
+  ctx.lineCap = "round";
+  for (const leg of [-.62, .48]) {
+    const swing = stride * s * .2 * (leg < 0 ? -1 : 1);
+    ctx.beginPath();
+    ctx.moveTo(s * leg, s * .28);
+    ctx.lineTo(s * (leg + swing / s), s * .76);
+    ctx.lineTo(s * (leg - swing / s * .35), s * 1.0);
+    ctx.stroke();
+  }
+  ctx.fillStyle = "#24332d";
+  ctx.beginPath(); ctx.arc(s * 1.18, -s * .48, Math.max(.65, s * .065), 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawSeasonParticles(ctx, world, W, H, time) {
+  const season = world.season;
+  const total = season === 3 ? 48 : season === 2 ? 28 : season === 0 ? 20 : 12;
+  const seed = Number(world.seed) || 1;
+  ctx.save();
+  for (let i = 0; i < total; i++) {
+    const phase = hash(i, season, seed + 990) * Math.PI * 2;
+    const baseX = hash(i, 4, seed + 1001) * W;
+    const baseY = hash(i, 9, seed + 1002) * H;
+    const drift = time * (season === 3 ? .012 : .018);
+    const x = (baseX + Math.sin(drift + phase) * (season === 3 ? 22 : 15) + W) % W;
+    const y = (baseY + drift * (season === 3 ? 1.0 : .72) + H) % H;
+    ctx.globalAlpha = season === 3 ? .34 : .27;
+    if (season === 2) {
+      ctx.fillStyle = i % 2 ? "#d88a55" : "#e7b56c";
+      ctx.save(); ctx.translate(x, y); ctx.rotate(phase + drift * .02);
+      ctx.beginPath(); ctx.ellipse(0, 0, 3.2, 1.6, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    } else if (season === 3) {
+      ctx.fillStyle = "#e8f4f5";
+      ctx.beginPath(); ctx.arc(x, y, 1 + (i % 3) * .45, 0, Math.PI * 2); ctx.fill();
+    } else if (season === 0) {
+      ctx.fillStyle = i % 2 ? "#f3c6c9" : "#f1df9e";
+      ctx.beginPath(); ctx.arc(x, y, 1.1 + (i % 2) * .5, 0, Math.PI * 2); ctx.fill();
+    } else {
+      ctx.fillStyle = "#f4dfa9";
+      ctx.beginPath(); ctx.arc(x, y, 1.1, 0, Math.PI * 2); ctx.fill();
+    }
   }
   ctx.restore();
 }
