@@ -36,7 +36,7 @@ export function renderWorld(ctx, world) {
   ctx.clearRect(0, 0, W, H);
 
   // Smoothly interpolate the simulation grid into a higher-resolution terrain field.
-  const scale = 4, rw = width * scale, rh = height * scale;
+  const scale = 2, rw = width * scale, rh = height * scale;
   const image = ctx.createImageData(rw, rh);
   for (let py = 0; py < rh; py++) {
     const gy = py / scale;
