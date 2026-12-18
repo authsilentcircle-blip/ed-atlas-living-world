@@ -32,7 +32,9 @@ export function createUI(getWorld, actions) {
     renderHistory(historyContext, world.history);
     drawWildlife();
 
-    $("year-value").textContent = String(world.year).padStart(4, "0");\n    const era=$("apocalypse-status");if(era)era.textContent=world.apocalypse?("YEAR 3000 · "+world.apocalypse.stage.toUpperCase()+" · IMPACTS "+world.apocalypse.impactCount):"THE WORLD HAS NOT ENDED";\n    const memory=$("leader-memory");if(memory)memory.textContent=String(world.civilization.memory?.length||0)+" remembered events and decisions";
+    $("year-value").textContent = String(world.year).padStart(4, "0");
+    const era=$("apocalypse-status");if(era)era.textContent=world.apocalypse?("YEAR 3000 · "+world.apocalypse.stage.toUpperCase()+" · IMPACTS "+world.apocalypse.impactCount):"THE WORLD HAS NOT ENDED";
+    const memory=$("leader-memory");if(memory)memory.textContent=String(world.civilization.memory?.length||0)+" remembered events and decisions";
     const people = civilizationStats(world.civilization);
     $("human-population").textContent = people.population.toLocaleString("en-IN");
     $("human-settlements").textContent = String(people.settlements);
