@@ -39,3 +39,20 @@
 /* v0.9 apocalypse and persistent civilization memory */
 .apocalypse-banner{display:grid;gap:6px;padding:14px;margin:12px 0;border:1px solid #805b43;border-radius:9px;background:linear-gradient(120deg,#38251f,#171d24);color:#f0d4ad}
 .apocalypse-banner strong{font-size:11px;letter-spacing:.14em}.apocalypse-banner span{font-size:12px;color:#f0a477}.apocalypse-banner small{font-size:10px;line-height:1.5;color:#c7b4a5}
+
+/* v1.0 Earth-like ecology, 2.5D relief map and clearer controls */
+.hydrology-status{display:flex;align-items:center;gap:8px;margin:10px 0 13px;padding:9px 10px;border:1px solid #285044;border-radius:7px;background:#102a28;color:#9bd6b4;font-size:9px;letter-spacing:.1em;font-weight:700}
+.hydrology-status .live-dot{flex:0 0 auto}
+#world-canvas{filter:saturate(1.14) contrast(1.08) drop-shadow(0 5px 9px rgba(0,0,0,.25))}
+#wildlife-canvas{filter:none}
+.canvas-wrap{border-color:#31545a;box-shadow:inset 0 0 0 1px rgba(195,226,206,.08),inset 0 -24px 40px rgba(0,8,12,.18),0 10px 26px rgba(0,0,0,.18)}
+.leader-card{box-shadow:inset 0 1px 0 rgba(220,238,218,.05),0 12px 28px rgba(0,0,0,.12)}
+#gemini-key{min-height:44px;font-size:13px;letter-spacing:.025em}
+.leader-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.leader-actions button{min-height:38px;white-space:normal}
+#test-gemini-key:disabled,#ask-leader:disabled{opacity:.52;cursor:wait}
+#gemini-status{min-height:30px;overflow-wrap:anywhere}
+#clear-gemini-key{margin:0;border:1px solid #31515c;border-radius:7px;padding:8px 10px}
+.civilization-panel{overflow:hidden}
+.civil-stat strong{font-variant-numeric:tabular-nums}
+@media(max-width:600px){.leader-actions{grid-template-columns:1fr 1fr}.leader-actions button{font-size:10px;padding:10px 8px}.hydrology-status{font-size:8px}}
