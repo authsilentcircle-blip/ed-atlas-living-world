@@ -78,6 +78,8 @@ ATLAS is a free, mobile-first living-world and civilization simulator hosted on 
 - PR #14 / ATLAS v1.1.2 merged into main as commit 2ac54d12705faff6b7e1845ece7dfdf9df98bef3. PR workflow passed; initial push deployment was cancelled by a newer main-branch run.
 - User still received an error naming models/gemini-2.5-flash after v1.1.2. Source inspection showed the app still performed a model-list discovery request before generation; this path could continue returning a stale catalog or the old model through a stale client.
 - v1.1.3 fix committed directly to main: remove model-list discovery and call models/gemini-3.5-flash-lite directly; bump index/package version and service-worker cache to atlas-v113 to force refresh.
-- Deployment for v1.1.3 must be checked. Do not claim live until GitHub Pages workflow succeeds.
+- First v1.1.3 workflow run failed only because tests/model-smoke.mjs still asserted the removed model-preference array. The ecological/model checks passed; the stale assertion failed before deployment.
+- Follow-up commit 1a4290ebc78dd0586283412c816f63e708e61eeb updates the regression test to verify direct Gemini 3.5 Flash-Lite selection, no model-list discovery, no retired Gemini 2.x references, and supported generation config.
+- A new GitHub Actions run is expected from the follow-up commit; verify its deployment status before telling the user v1.1.3 is live.
 - After deployment user should fully close old ATLAS tab and reopen the live URL; enter key again if needed and test. If 404 persists, capture exact new error; never request the key.
 - Next: verify v1.1.3 deployment, then continue proactive ATLAS development.
