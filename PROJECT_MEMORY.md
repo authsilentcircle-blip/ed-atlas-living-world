@@ -85,3 +85,12 @@ ATLAS is a free, mobile-first living-world and civilization simulator hosted on 
 - Verify the newest v1.1.4 Actions deployment before asking the user to reopen. If exact 2.5 error persists after the visible app label says v1.1.4, investigate whether another source/app tab is producing the error; current src/ui.js contains no Gemini 2.5 request path.
 - After deployment user should fully close old ATLAS tab and reopen the live URL; enter key again if needed and test. If 404 persists, capture exact new error; never request the key.
 - Next: verify v1.1.3 deployment, then continue proactive ATLAS development.
+
+
+## ATLAS v1.2.0 — medieval settlements and mobile rendering
+- User supplied a medieval walled-village reference and asked for visible development plus less lag.
+- Terrain raster now renders once at native 90x59 simulation resolution and is upscaled once, replacing repeated 2x interpolation work.
+- Vegetation marks are sparse and clustered; wildlife visuals capped at 190 grazer and 34 predator sprites.
+- Civilization overlay redesigned with larger walled medieval towns, gates, corner towers, central keep, isometric houses, crop plots, windmill and small animated groups of people; roads connect settlements.
+- This is a rendering/visual improvement. The underlying civilization remains an aggregate model; deeper construction, production chains and individual agents are future work.
+- v1.2.0 source pushed directly to main; verify Actions deployment before calling it live.
