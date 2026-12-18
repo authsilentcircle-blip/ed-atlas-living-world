@@ -1,4 +1,4 @@
-const CACHE = "atlas-v113";
+const CACHE = "atlas-v114";
 const ASSETS = [
   "./", "./index.html", "./styles.css", "./manifest.webmanifest",
   "./src/main.js", "./src/world.js", "./src/civilization.js", "./src/experiments.js",
@@ -43,7 +43,23 @@ self.addEventListener("fetch", event => {
     return;
   }
 
+  // JavaScript modules are network-first so an old PWA cache can never
+  // keep running retired application code after a deployment.
+  const isAppModule = requestURL.origin === self.location.origin &&
+    requestURL.pathname.endsWith(".js");
   event.respondWith((async () => {
+    if (isAppModule) {
+      try {
+        const fresh = await fetch(event.request, { cache: "no-store" });
+        if (fresh.ok) {
+          const cache = await caches.open(CACHE);
+          cache.put(event.request, fresh.clone());
+        }
+        return fresh;
+      } catch {
+        return (await caches.match(event.request)) || (await caches.match("./index.html"));
+      }
+    }
     const cached = await caches.match(event.request);
     if (cached) return cached;
     try {
