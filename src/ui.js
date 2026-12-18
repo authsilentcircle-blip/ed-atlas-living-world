@@ -19,7 +19,7 @@ export function createUI(getWorld, actions) {
     $("grazer-count").textContent = fmt(stats.grazers * 10000);
     $("predator-count").textContent = fmt(stats.predators * 10000);
     $("water-count").textContent = Math.round(stats.water * 100) + "%";
-    $("nutrient-count").textContent = Math.round(stats.nutrients * 100) + "%";
+    $("nutrient-count").textContent = Math.round(stats.nutrients * 100).toString();
     $("detritus-count").textContent = fmt(stats.detritus * 1000);
 
     $("pressure-label").textContent = stats.pressure < .18 ? "BALANCED"
