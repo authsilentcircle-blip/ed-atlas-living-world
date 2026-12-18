@@ -1,0 +1,53 @@
+// ATLAS v0.8 — human population and emergent civilization layer.
+const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
+const pick=(a,r)=>a[Math.floor(r()*a.length)];
+function seeded(seed){let x=(seed>>>0)||1;return()=>{x+=0x6D2B79F5;let t=x;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296;};}
+const names=["Aru","Mira","Kelan","Sena","Tarin","Nima","Oren","Luma","Eren","Suri","Kael","Amaya","Ilan","Rhea","Dara","Kiro","Mina","Tarek","Nuri","Asha"];
+const technologies=["stone tools","controlled fire","shelter building","fishing","crop cultivation","animal domestication","pottery","irrigation","writing","metallurgy","medicine","navigation","mechanics","electricity"];
+export function createCivilization(world){
+ const r=seeded(world.seed^0xA71A5),sites=[];
+ for(let y=5;y<54;y++)for(let x=5;x<85;x++){const i=y*90+x;if(world.elevation[i]>.46&&world.elevation[i]<.78&&world.water[i]>.08&&world.fertility[i]>.35)sites.push({x,y,score:world.water[i]+world.fertility[i]});}
+ sites.sort((a,b)=>b.score-a.score);const chosen=[];
+ for(const p of sites){if(chosen.every(q=>Math.hypot(p.x-q.x,p.y-q.y)>13)){chosen.push(p);if(chosen.length===3)break;}}
+ const settlements=chosen.map((p,i)=>({id:i+1,name:pick(names,r)+" "+["Valley","Hearth","River"][i],x:p.x,y:p.y,population:24+Math.floor(r()*16),food:65+r()*25,housing:35,prosperity:.35,faith:pick(["ancestral customs","river tradition","sky watchers"],r),culture:pick(["weavers","storytellers","builders"],r)}));
+ return {population:settlements.reduce((n,s)=>n+s.population,0),settlements,technology:0,discoveries:[],history:[],leader:{name:"Aru",title:"First Steward",mood:"curious",lastDecision:"The first settlement has been founded.",policy:"balanced"},lastYear:world.year};
+}
+export function civilizationStats(c){return {population:c.settlements.reduce((n,s)=>n+s.population,0),settlements:c.settlements.length,food:Math.round(c.settlements.reduce((n,s)=>n+s.food,0)),technology:c.technology,discoveries:c.discoveries.length};}
+export function stepCivilization(world){
+ const c=world.civilization;if(!c)return;const r=seeded((world.seed+world.year*7919+c.population*13)>>>0);
+ for(const s of c.settlements){
+  const i=s.y*90+s.x,land=world.plants[i]||0,water=world.water[i]||0;
+  const harvest=Math.max(.05,Math.min(1.4,(land*1.2+water*.22)*world.params.fertility/60));
+  s.food=Math.max(0,s.food+harvest*9-s.population*(.24+(world.season===3?.06:0)));
+  const health=clamp(s.food/Math.max(1,s.population*1.8))*clamp(.45+water);
+  const births=Math.floor(s.population*(.018+.012*health)),deaths=Math.max(0,Math.floor(s.population*(.009+.035*(1-health))));
+  s.population=Math.max(0,s.population+births-deaths);
+  s.housing=Math.min(100,s.housing+Math.max(0,s.population-s.housing)*.08);
+  s.prosperity=clamp(s.prosperity+(s.food/Math.max(1,s.population)>.8?.025:-.035)+(s.housing<s.population*.45?-.02:.01));
+  if(s.food>45&&s.population>55&&r()<.24)s.culture=pick(["builders","farmers","healers","traders","astronomers","craft guild"],r);
+ }
+ c.population=c.settlements.reduce((n,s)=>n+s.population,0);
+ if(c.population>70&&c.settlements.some(s=>s.food>25)&&c.technology<technologies.length&&r()<(.12+c.settlements.length*.025)){
+  const name=technologies[c.technology++];c.discoveries.push({year:world.year,name});world.events.unshift({year:world.year,message:"Human discovery: "+name+"."});
+ }
+ if(c.population>110&&c.settlements.length<6&&r()<.18){
+  const p=c.settlements.slice().sort((a,b)=>b.population-a.population)[0],x=Math.max(4,Math.min(85,p.x+Math.floor(r()*19)-9)),y=Math.max(4,Math.min(54,p.y+Math.floor(r()*17)-8));
+  if(world.elevation[y*90+x]>.44){c.settlements.push({id:Math.max(...c.settlements.map(s=>s.id))+1,name:pick(names,r)+" Camp",x,y,population:12,food:30,housing:12,prosperity:.3,faith:p.faith,culture:"pioneers"});world.events.unshift({year:world.year,message:"A new human settlement has formed beyond "+p.name+"."});}
+ }
+ c.population=c.settlements.reduce((n,s)=>n+s.population,0);c.history.push({year:world.year,population:c.population,settlements:c.settlements.length,technology:c.technology});if(c.history.length>180)c.history.shift();c.lastYear=world.year;
+}
+export function applyLeaderDirective(world,d){
+ const c=world.civilization;if(!c||!d)return false;
+ if(["balanced","food-first","growth","knowledge","conservation"].includes(d.policy))c.leader.policy=d.policy;
+ if(d.action==="plant_crops"){for(const s of c.settlements){const i=s.y*90+s.x;world.plants[i]=Math.min(1,world.plants[i]+.18);s.food+=8;}}
+ else if(d.action==="build_housing"){for(const s of c.settlements){s.housing+=18;s.food=Math.max(0,s.food-4);}}
+ else if(d.action==="store_food"){for(const s of c.settlements)s.food+=12;}
+ else if(d.action==="research"){const tech=["stone tools","controlled fire","shelter building","fishing","crop cultivation","animal domestication","pottery","irrigation","writing","metallurgy","medicine","navigation","mechanics","electricity"];if(c.technology<tech.length){const name=tech[c.technology++];c.discoveries.push({year:world.year,name});}}
+ else if(d.action==="protect_forest"){for(const s of c.settlements){const i=s.y*90+s.x;world.plants[i]=Math.min(1,world.plants[i]+.08);}}
+ else if(d.action==="celebrate"){for(const s of c.settlements)s.prosperity=clamp(s.prosperity+.08);}
+ else return false;
+ c.leader.lastDecision=String(d.reason||"The leader issued a new directive.").slice(0,220);c.leader.mood=String(d.mood||"focused").slice(0,40);
+ world.events.unshift({year:world.year,message:"Leader "+c.leader.name+": "+c.leader.lastDecision});return true;
+}
+export function leaderContext(world){
+ const c=world.civilization;return {year:world.year,season:["Spring","Summer","Autumn","Winter"][world.season],ecology:{plants:+(world.plants.reduce((a,b)=>a+b,0)/world.plants.length).toFixed(3),water:+(world.water.reduce((a,b)=>a+b,0)/world.water.length).toFixed(3),temperature:world.params.temperature,rainfall:world.params.rainfall},civilization:{population:c.population,settlements:c.settlements.length,technology:c.technology},settlements:c.settlements.map(s=>({name:s.name,population:s.population,food:Math.round(s.food),culture:s.culture})),discoveries:c.discoveries.map(d=>d.name),policy:c.leader.policy};}

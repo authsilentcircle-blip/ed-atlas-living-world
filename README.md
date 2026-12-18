@@ -1,10 +1,10 @@
 # ATLAS — Living World Lab
 
-Version 0.7.0 · Static mobile-first browser application · No runtime dependencies or API keys.
+Version 0.8.0 · Static mobile-first browser application · No runtime dependencies or API keys.
 
 ATLAS is an experimental spatial ecosystem simulator. Change rainfall, temperature or soil productivity, run the world, and compare population and nutrient trajectories.
 
-## v0.7: multi-seed replicated experiments
+## v0.8: human civilization and AI leader\n\nHuman communities now appear on the map, gather food from local ecological conditions, grow or decline through births and deaths, build housing, develop cultures, found new settlements and unlock a simplified technology sequence. A Gemini-powered leader is optional: enter your own key in the browser to request one policy/action at a time. The key is kept in session storage and is never committed to the repository. Requests go directly from the browser to Google; a static public website cannot keep a browser-entered key secret from the device/browser owner, so use a key restricted to the Gemini API and never paste it into chat or commit it. The model is an educational abstraction, not a calibrated account of human history.\n\n## v0.7: multi-seed replicated experiments
 
 The research lab can now repeat a matched baseline-versus-treatment comparison across 3–30 independent deterministic seeds. Within each seed, the treated and baseline worlds start identically; the reported effect is treatment minus baseline for that pair. ATLAS summarizes the average paired effect, sample spread, and an approximate 95% t interval for each of six ecosystem indices. Progress is shown between replicate runs so the mobile interface can remain responsive. Intervals summarize variation among generated model worlds under the selected parameters; they are not real-world ecological confidence intervals, and the normality assumption should be treated cautiously for small replicate counts.
 
@@ -31,7 +31,7 @@ Decomposition depends on local moisture and temperature. Plant growth is limited
 
 ## Features
 
-- Procedural terrain and water distribution from a seeded random generator.
+- Procedural terrain and water distribution from a seeded random generator.\n- Human populations, settlements, food and housing pressures, cultural change and technology discoveries.\n- Optional Gemini AI leader that reads current world state and issues constrained in-game directives.
 - Seasonal environmental forcing and grid-based plant growth.
 - Herbivore grazing, reproduction and mortality; predator-prey interactions and local dispersal.
 - Water, plant biomass, herbivore, predator, soil nutrient and detritus indicators.
@@ -67,7 +67,7 @@ Host this folder on any static web host (GitHub Pages works). Opening index.html
 
 ## Architecture
 
-- `src/world.js` — state, seeded initialization, update rules, nutrient pools, interventions and persistence.
+- `src/world.js` — state, seeded initialization, update rules, nutrient pools, interventions and persistence.\n- `src/civilization.js` — human population dynamics, settlements, discoveries and leader actions.
 - `src/experiments.js` — reproducible paired and multi-seed experiment runners.
 - `src/render.js` — illustrated terrain, animated wildlife and time-series plot.
 - `src/ui.js` — DOM bindings and controls.

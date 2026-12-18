@@ -18,3 +18,20 @@
 .replication-table td.effect-directional{color:var(--mint)}
 .replication-table td.effect-uncertain{color:var(--gold)}
 #replication-results{margin-top:14px}
+
+/* v0.8 human civilization layer */
+.civilization-panel{margin-top:15px;padding:18px}
+.civilization-metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}
+.civil-stat{background:#0c1b23;border:1px solid #25414a;border-radius:8px;padding:12px}
+.civil-stat small{display:block;color:#88a1a6;font-size:8px;letter-spacing:.12em}
+.civil-stat strong{display:block;font-size:25px;margin-top:5px;color:#f0d49b}
+.civil-discoveries{font-size:11px;color:#c9d8ce;line-height:1.5}
+.civil-discoveries b{color:#e6c58a}
+.leader-card{margin-top:15px;padding:15px;border:1px solid #36535b;border-radius:10px;background:linear-gradient(135deg,#172e36,#0b1b23)}
+.leader-heading{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.leader-heading h3{margin:2px 0 0;font-size:17px;font-weight:600}
+.leader-decision{font-size:11px;line-height:1.6;color:#d4dfd8;min-height:32px}
+#gemini-key{display:block;width:100%;box-sizing:border-box;background:#07151c;border:1px solid #31515c;border-radius:7px;color:#e2eee8;padding:11px;font:inherit;font-size:12px;margin:8px 0}
+.leader-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:9px}
+#ask-leader:disabled{opacity:.55;cursor:wait}
+@media(max-width:600px){.civilization-metrics{gap:5px}.civil-stat{padding:9px 7px}.civil-stat strong{font-size:21px}.leader-actions button{flex:1}}

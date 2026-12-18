@@ -4,6 +4,7 @@ import {
   createWorld, stepYear, getStats, triggerEvent, saveWorld, loadWorld
 } from "../src/world.js";
 import { runPairedExperiment, runReplicatedExperiment } from "../src/experiments.js";
+import { civilizationStats, applyLeaderDirective, leaderContext } from "../src/civilization.js";
 
 const first = createWorld(1234);
 const second = createWorld(1234);
@@ -14,12 +15,15 @@ assert.deepEqual(Array.from(first.soilNutrients), Array.from(second.soilNutrient
   "same seed reproduces initial nutrient stores");
 
 const baseline = getStats(first);
+assert.ok(first.civilization && first.civilization.settlements.length >= 1, "new worlds initialize human settlements");
+assert.ok(civilizationStats(first.civilization).population > 0, "initial human population exists");
 for (let i = 0; i < 12; i++) stepYear(first);
 const after = getStats(first);
 assert.equal(first.year, 4, "12 seasonal steps advance three years from year 1");
 for (const key of ["plants", "grazers", "predators", "water", "nutrients", "detritus"]) {
   assert.ok(Number.isFinite(after[key]) && after[key] >= 0, key + " remains finite and nonnegative");
 }
+assert.ok(Number.isFinite(civilizationStats(first.civilization).population), "human population remains finite");
 assert.notEqual(after.nutrients, baseline.nutrients,
   "soil nutrient pools change as uptake and decomposition occur");
 
@@ -54,6 +58,13 @@ assert.equal(migrated.soilNutrients.length, first.plants.length);
 assert.equal(migrated.detritus.length, first.plants.length);
 assert.ok(getStats(migrated).nutrients > 0);
 
+
+// AI leader actions are constrained to explicit in-game interventions.
+const context = leaderContext(first);
+assert.equal(context.year, first.year);
+assert.equal(applyLeaderDirective(first, { action: "store_food", policy: "food-first", reason: "Prepare for winter." }), true);
+assert.equal(first.civilization.leader.policy, "food-first");
+assert.equal(applyLeaderDirective(first, { action: "arbitrary_code" }), false);
 
 // Paired experiments use identical initial worlds and are reproducible.
 const experimentA = runPairedExperiment({ seed: 9876, years: 8, treatment: "fertilize" });

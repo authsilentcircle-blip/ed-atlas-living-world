@@ -1,4 +1,5 @@
-// ATLAS v0.3 — spatial ecosystem model with an explicit, simplified soil nutrient cycle.
+import { createCivilization, stepCivilization } from "./civilization.js";
+// ATLAS v0.8 — spatial ecosystem + human civilization model with an explicit, simplified soil nutrient cycle.
 // All rates are illustrative teaching parameters, not calibrated Earth-system constants.
 export const CONFIG = Object.freeze({
   width: 90, height: 59, historyLimit: 180,
@@ -40,10 +41,11 @@ export function createWorld(seed = (Date.now() >>> 0), params = {}) {
     seed, year: 1, season: 0, tick: 0,
     params: { rainfall: 55, temperature: 18, fertility: 60, ...params },
     elevation, water, fertility, soilNutrients, detritus, plants, grazers, predators,
-    rng, history: [], events: [], running: false, pressure: 0
+    rng, history: [], events: [], running: false, pressure: 0, civilization: null
   };
   scatter(world, grazers, Math.floor(n * CONFIG.initialGrazers), .75);
   scatter(world, predators, Math.floor(n * CONFIG.initialPredators), .55);
+  world.civilization = createCivilization(world);
   recordHistory(world);
   return world;
 }
@@ -175,7 +177,7 @@ export function stepYear(world) {
   const stats = getStats(world);
   world.tick++;
   world.season = (world.season + 1) % 4;
-  if (world.season === 0) world.year++;
+  if (world.season === 0) { world.year++; stepCivilization(world); }
   stats.year = world.year;
   world.pressure = clamp(
     Math.abs(stats.grazers * .8 - stats.plants * .18)
@@ -261,7 +263,7 @@ export function getStats(world) {
 
 export function saveWorld(world) {
   const data = {
-    version: 3, seed: world.seed, year: world.year, season: world.season,
+    version: 4, civilization: world.civilization, seed: world.seed, year: world.year, season: world.season,
     tick: world.tick, params: world.params, history: world.history, events: world.events,
     arrays: {
       elevation: Array.from(world.elevation), water: Array.from(world.water),
@@ -279,7 +281,7 @@ export function loadWorld() {
   if (!raw) return null;
   try {
     const data = JSON.parse(raw);
-    if (![2, 3].includes(data.version) || !data.arrays) return null;
+    if (![2, 3, 4].includes(data.version) || !data.arrays) return null;
     const world = createWorld(data.seed, data.params);
     for (const key of Object.keys(data.arrays)) {
       world[key] = Float32Array.from(data.arrays[key]);
@@ -300,6 +302,7 @@ export function loadWorld() {
     world.tick = data.tick;
     world.history = data.history || [];
     world.events = data.events || [];
+    world.civilization = data.civilization || createCivilization(world);
     return world;
   } catch {
     return null;
