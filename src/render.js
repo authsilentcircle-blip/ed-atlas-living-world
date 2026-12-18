@@ -45,7 +45,7 @@ export function renderWorld(ctx, world) {
       const e = sample(world.elevation, gx, gy);
       const water = sample(world.water, gx, gy);
       const plants = sample(world.plants, gx, gy);
-      const moisture = sample(world.moisture, gx, gy);
+      const moisture = sample(world.water, gx, gy);
       let c;
       if (e < .43 || water > .48) {
         const depth = clamp((.54 - e) * 2.3 + water * .65);
@@ -55,7 +55,7 @@ export function renderWorld(ctx, world) {
         const altitude = clamp((e - .43) * 1.8);
         const dry = clamp((.5 - moisture) * 1.5);
         c = color(C.earth, C.meadow, clamp(plants * 1.35 + moisture * .12 - dry * .22));
-        c = color(c.map(v => v.toString(16).padStart(2, "0")).join(""), C.soil, altitude * .45);
+        c = mix(c, rgb(C.soil), altitude * .45);
         if (plants > .48) c = mix(c, rgb(C.forest), clamp((plants - .48) * 1.35));
       }
       const grain = (hash(px, py, seed) - .5) * 7;
