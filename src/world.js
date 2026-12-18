@@ -1,4 +1,5 @@
 import { createCivilization, stepCivilization, rememberWorldEvent, autonomousLeader } from "./civilization.js";
+import { stepSettlementLife } from "./economy.js";
 // ATLAS v0.8 — spatial ecosystem + human civilization model with an explicit, simplified soil nutrient cycle.
 // All rates are illustrative teaching parameters, not calibrated Earth-system constants.
 export const CONFIG = Object.freeze({
@@ -179,6 +180,7 @@ export function stepYear(world) {
   world.tick++;
   world.season = (world.season + 1) % 4;
   if (world.season === 0) { world.year=Math.min(3000,world.year+1); stepCivilization(world); if(world.year===3000&&!world.apocalypse)beginApocalypse(world); }
+  if(!world.apocalypse)stepSettlementLife(world);
   stats.year = world.year;
   world.pressure = clamp(
     Math.abs(stats.grazers * .8 - stats.plants * .18)
@@ -375,5 +377,6 @@ function stepApocalypse(world){
  if(c.population===0){a.stage="humanity lost";logEvent(world,"The last human settlement has fallen. The archive remembers what happened.");}
  else if(c.population>0&&a.turns%4===0){a.stage="survival and rebuilding";logEvent(world,"Survivors adapt: the leader orders food, shelter and recovery.");}
  if(a.turns%4===0){c.history.push({year:3000,population:c.population,settlements:c.settlements.length,technology:c.technology,era:"after the end"});autonomousLeader(world);}
+ stepSettlementLife(world);
  world.year=3000;world.season=(world.season+1)%4;
 }

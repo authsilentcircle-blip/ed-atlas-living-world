@@ -4,6 +4,10 @@ Version 1.0.1 · Static mobile-first browser application · No runtime dependenc
 
 ATLAS is an experimental spatial ecosystem and civilization simulator. Its Earth-like baseline runs automatically; optional disasters and experiments let you explore how the living planet responds.
 
+## v1.3: production chains and worker crews
+
+Settlements now run a small economy. Worker crews of farmers, woodcutters, quarriers, miners, crafters and builders walk between town and nearby work sites. Fields feed people, forests become planks, stone and ore become tools, and builders turn materials into houses, granaries, workshops and smithies over several seasons. Winter burns firewood. A Production chains panel shows each settlement's stockpiles, needs, labour and current construction. The terrain is now drawn smoothly instead of as a blocky grid.
+
 ## v1.0: Earth-like world, visible villages and 2.5D terrain
 
 New worlds begin with a temperate, fertile, well-watered ecological baseline. Hydrology, soil fertility and vegetation evolve automatically; players can trigger drought, rain, wildfire, cold and nutrient events without needing to manage water supplies. The map now uses terrain hill-shading, river paths, stronger settlement markers, visible moving people and readable village labels. The Gemini panel now has explicit save, show/hide, test-connection and clear-key controls. Its AI adviser receives a compact chronicle of remembered decisions, disasters, discoveries, settlements and population history; the full archive persists in the world save. A manual climate-slider panel has been removed.

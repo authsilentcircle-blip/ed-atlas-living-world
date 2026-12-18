@@ -1,7 +1,7 @@
-const CACHE = "atlas-v120";
+const CACHE = "atlas-v130";
 const ASSETS = [
   "./", "./index.html", "./styles.css", "./manifest.webmanifest",
-  "./src/main.js", "./src/world.js", "./src/civilization.js", "./src/experiments.js",
+  "./src/main.js", "./src/world.js", "./src/civilization.js", "./src/economy.js", "./src/experiments.js",
   "./src/render.js", "./src/ui.js"
 ];
 

@@ -1,4 +1,5 @@
 import { CONFIG } from "./world.js";
+import { BUILDINGS } from "./economy.js";
 
 const C = {
   deep: "#123b4c", water: "#246b7b", shallows: "#4d9b9b",
@@ -28,14 +29,62 @@ function sample(field, x, y) {
   return (a * (1 - tx) + b * tx) * (1 - ty) + (c * (1 - tx) + d * tx) * ty;
 }
 
+// v1.3: terrain is sampled bilinearly at 2x the simulation grid so coasts and
+// meadows read as smooth illustrated land instead of a 90x59 mosaic. The raster
+// is cached per simulation tick, so UI-only redraws cost nothing.
+const TERRAIN_SCALE = 2;
+let terrainCache = { key: "", layer: null };
+const RGB = {};
+for (const k of ["deep", "shallows", "sand", "earth", "soil", "meadow", "forest"]) RGB[k] = rgb(C[k]);
+RGB.snow = rgb("#d8d6c5");
+function terrainLayer(w, seed) {
+  const key = seed + ":" + w.tick + ":" + w.year + ":" + w.season;
+  if (terrainCache.key === key && terrainCache.layer) return terrainCache.layer;
+  const { width, height } = CONFIG, S = TERRAIN_SCALE, rw = width * S, rh = height * S;
+  const layer = terrainCache.layer && terrainCache.layer.width === rw ? terrainCache.layer : document.createElement("canvas");
+  if (layer.width !== rw) { layer.width = rw; layer.height = rh; }
+  // Per-cell hill shading, interpolated below.
+  const E = w.elevation, V = w.water, P = w.plants, shadeCell = new Float32Array(width * height);
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+    const i = y * width + x;
+    shadeCell[i] = clamp(.94 + (E[y * width + Math.max(0, x - 1)] - E[y * width + Math.min(width - 1, x + 1)]) * 1.35
+      + (E[Math.max(0, y - 1) * width + x] - E[Math.min(height - 1, y + 1) * width + x]) * 1.1, .72, 1.16);
+  }
+  const lctx = layer.getContext("2d"), im = lctx.createImageData(rw, rh), d = im.data;
+  const {deep, shallows, sand, earth, soil, meadow, forest, snow} = RGB;
+  const out = [0, 0, 0];
+  for (let y = 0; y < rh; y++) {
+    const gy = Math.min(height - 1, Math.max(0, (y + .5) / S - .5)), y0 = gy | 0, y1 = Math.min(height - 1, y0 + 1), ty = gy - y0;
+    for (let x = 0; x < rw; x++) {
+      const gx = Math.min(width - 1, Math.max(0, (x + .5) / S - .5)), x0 = gx | 0, x1 = Math.min(width - 1, x0 + 1), tx = gx - x0;
+      const a = y0 * width + x0, b = y0 * width + x1, c2 = y1 * width + x0, d2 = y1 * width + x1;
+      const w00 = (1 - tx) * (1 - ty), w10 = tx * (1 - ty), w01 = (1 - tx) * ty, w11 = tx * ty;
+      const e = E[a] * w00 + E[b] * w10 + E[c2] * w01 + E[d2] * w11;
+      const v = V[a] * w00 + V[b] * w10 + V[c2] * w01 + V[d2] * w11;
+      const pl = P[a] * w00 + P[b] * w10 + P[c2] * w01 + P[d2] * w11;
+      const shade = shadeCell[a] * w00 + shadeCell[b] * w10 + shadeCell[c2] * w01 + shadeCell[d2] * w11;
+      const wet = clamp((v - .44) * 12) * clamp((.6 - e) * 6 + .5), sea = clamp((.445 - e) * 25), wm = wet > sea ? wet : sea;
+      const t1 = clamp(pl * 1.6 + v * .18 - clamp((.5 - v) * 1.5) * .18), t2 = clamp((e - .43) * 1.8) * .32;
+      const t3 = pl > .44 ? clamp((pl - .44) * 1.4) : 0, t4 = e > .84 ? clamp((e - .84) * 4.5) : 0;
+      const t5 = clamp(1 - Math.abs(e - .43) * 45) * (1 - wet) * .7, t6 = clamp((.54 - e) * 2.3 + v * .5);
+      for (let k = 0; k < 3; k++) {
+        let l = earth[k] + (meadow[k] - earth[k]) * t1;
+        l += (soil[k] - l) * t2; l += (forest[k] - l) * t3; l += (snow[k] - l) * t4; l += (sand[k] - l) * t5;
+        const wc = shallows[k] + (deep[k] - shallows[k]) * t6;
+        out[k] = l + (wc - l) * wm;
+      }
+      const g = (hash(x, y, seed) - .5) * 3, p = (y * rw + x) * 4;
+      d[p] = clamp(out[0] * shade + g, 0, 255); d[p + 1] = clamp(out[1] * shade + g, 0, 255); d[p + 2] = clamp(out[2] * shade + g, 0, 255); d[p + 3] = 255;
+    }
+  }
+  lctx.putImageData(im, 0, 0);
+  terrainCache = { key, layer };
+  return layer;
+}
+
 export function renderWorld(ctx,w){
  const {width,height}=CONFIG,W=ctx.canvas.width,H=ctx.canvas.height,sx=W/width,sy=H/height,seed=Number(w.seed)||1;ctx.clearRect(0,0,W,H);
- const im=ctx.createImageData(width,height);
- for(let y=0;y<height;y++)for(let x=0;x<width;x++){const i=y*width+x,p=i*4,e=w.elevation[i],v=w.water[i],pl=w.plants[i],shade=clamp(.94+(w.elevation[y*width+Math.max(0,x-1)]-w.elevation[y*width+Math.min(width-1,x+1)])*1.35+(w.elevation[Math.max(0,y-1)*width+x]-w.elevation[Math.min(height-1,y+1)*width+x])*1.1,.72,1.16);let c;
- if(e<.43||v>.48){c=color(C.shallows,C.deep,clamp((.54-e)*2.3+v*.65));if(e>.405)c=color(C.sand,C.shallows,clamp((.43-e)*32));}
- else{c=color(C.earth,C.meadow,clamp(pl*1.35+v*.12-clamp((.5-v)*1.5)*.22));c=mix(c,rgb(C.soil),clamp((e-.43)*1.8)*.38);if(pl>.48)c=mix(c,rgb(C.forest),clamp((pl-.48)*1.25));if(e>.84)c=mix(c,rgb("#d8d6c5"),clamp((e-.84)*4.5));}
- const g=(hash(x,y,seed)-.5)*5;im.data[p]=clamp(c[0]*shade+g,0,255);im.data[p+1]=clamp(c[1]*shade+g,0,255);im.data[p+2]=clamp(c[2]*shade+g,0,255);im.data[p+3]=255;}
- const layer=document.createElement("canvas");layer.width=width;layer.height=height;layer.getContext("2d").putImageData(im,0,0);ctx.imageSmoothingEnabled=true;ctx.drawImage(layer,0,0,W,H);drawRiverNetworks(ctx,w,sx,sy);drawVegetation(ctx,w,sx,sy,seed);
+ const layer=terrainLayer(w,seed);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";ctx.drawImage(layer,0,0,W,H);drawRiverNetworks(ctx,w,sx,sy);drawVegetation(ctx,w,sx,sy,seed);
  const shade=ctx.createLinearGradient(0,0,0,H);shade.addColorStop(0,"rgba(7,20,24,.01)");shade.addColorStop(1,"rgba(4,14,18,.18)");ctx.fillStyle=shade;ctx.fillRect(0,0,W,H);
 }
 
@@ -268,8 +317,9 @@ function isoHouse(c,x,y,s,roof="#b96f45"){
 }
 function isoKeep(c,x,y,s){c.fillStyle="#c9b995";c.fillRect(x-s*.45,y-s*.7,s*.9,s*1.5);c.fillStyle="#a14f39";c.beginPath();c.moveTo(x-s*.58,y-s*.7);c.lineTo(x,y-s*1.5);c.lineTo(x+s*.58,y-s*.7);c.fill();c.fillStyle="#514b3b";c.fillRect(x-s*.09,y-s*.35,s*.18,s*.3);}
 function namesRoof(k){return k%3===0?"#a85f43":k%3===1?"#c77c4d":"#8f6246";}
-export function renderCivilization(ctx,w,time=0){
+export function renderCivilization(ctx,w,time=0,progress=1){
  const civ=w.civilization;if(!civ?.settlements?.length)return;const sx=ctx.canvas.width/CONFIG.width,sy=ctx.canvas.height/CONFIG.height;ctx.save();ctx.lineCap="round";
+ for(const s of civ.settlements)drawWorkSites(ctx,s,sx,sy);
  if(civ.settlements.length>1){ctx.beginPath();civ.settlements.forEach((s,i)=>{const x=(s.x+.5)*sx,y=(s.y+.5)*sy;i?ctx.lineTo(x,y):ctx.moveTo(x,y);});ctx.strokeStyle="#9c8058";ctx.lineWidth=Math.max(5,sx*.8);ctx.stroke();ctx.strokeStyle="#e0c18a";ctx.lineWidth=Math.max(2,sx*.3);ctx.stroke();}
  for(const s of civ.settlements){const x=(s.x+.5)*sx,y=(s.y+.5)*sy,z=Math.max(2.2,Math.min(4.4,1.7+Math.sqrt(s.population)*.14)),rx=z*12,hx=rx*1.65,hy=rx*.88;
  const glow=ctx.createRadialGradient(x,y,2,x,y,rx*2);glow.addColorStop(0,"rgba(246,214,160,.2)");glow.addColorStop(1,"rgba(246,214,160,0)");ctx.fillStyle=glow;ctx.beginPath();ctx.arc(x,y,rx*2,0,Math.PI*2);ctx.fill();
@@ -280,9 +330,49 @@ export function renderCivilization(ctx,w,time=0){
  for(let k=0;k<10;k++){const col=k%4,row=Math.floor(k/4),xx=x+(col-1.5)*z*4+(row%2)*z,yy=y+(row-1)*z*4+(col%2)*z*.8;if(Math.abs(xx-x)<hx*.8&&Math.abs(yy-y)<hy*.8)isoHouse(ctx,xx,yy,z,namesRoof(k));}
  for(let f=0;f<3;f++){const fx=x+hx*.8,fy=y+hy*.35+f*z*2;ctx.fillStyle="#b79d5b";ctx.fillRect(fx,fy,z*3,z*1.5);ctx.strokeStyle="#667044";for(let r=0;r<3;r++){ctx.beginPath();ctx.moveTo(fx,fy+r*z*.5);ctx.lineTo(fx+z*3,fy+r*z*.5);ctx.stroke();}}
  const mx=x-hx*.85,my=y+hy*.5;ctx.strokeStyle="#e4d4b0";ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(mx,my-z*3.5);ctx.lineTo(mx,my+z*3.5);ctx.moveTo(mx-z*2.5,my);ctx.lineTo(mx+z*2.5,my);ctx.moveTo(mx-z*1.8,my-z*1.8);ctx.lineTo(mx+z*1.8,my+z*1.8);ctx.moveTo(mx-z*1.8,my+z*1.8);ctx.lineTo(mx+z*1.8,my-z*1.8);ctx.stroke();
- for(let n=0;n<Math.min(8,Math.max(4,Math.ceil(s.population/50)));n++){const a=n*2.4+s.id,px=x+Math.cos(a+time*.0004)*z*5,py=y+Math.sin(a+time*.00035)*z*2.5;ctx.fillStyle="#30271f";ctx.beginPath();ctx.arc(px,py,Math.max(1.2,z*.3),0,Math.PI*2);ctx.fill();ctx.fillStyle=n%2?"#b56f50":"#e5c98d";ctx.fillRect(px-z*.18,py+1,z*.36,z*.8);}
+ if(s.project)drawScaffold(ctx,s,sx,sy,z,time);
  const label=s.name+" · "+s.population;ctx.font="bold 11px system-ui";const lw=ctx.measureText(label).width+14,ly=y-hy-z*5;ctx.fillStyle="rgba(5,17,19,.9)";ctx.beginPath();ctx.roundRect(x-lw/2,ly-10,lw,18,5);ctx.fill();ctx.strokeStyle="#e7c994";ctx.stroke();ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillStyle="#fff0cf";ctx.fillText(label,x,ly-1);
- }ctx.restore();
+ }
+ for(const s of civ.settlements)drawAgents(ctx,s,sx,sy,time,clamp(progress));
+ ctx.restore();
+}
+
+// v1.3 — work sites, construction and individual worker crews.
+const ROLE_COLOR={farmer:"#e2c46a",woodcutter:"#8a5a35",quarrier:"#b9b6ad",miner:"#7c4a48",crafter:"#5f8fb0",builder:"#d27a4a"};
+const CARRY_COLOR={food:"#f0d36b",wood:"#7a4c2a",stone:"#c9c5bb",ore:"#8d4b45",goods:"#9fc3d8"};
+function drawWorkSites(c,s,sx,sy){
+ const n=s.nodes;if(!n)return;const hx=(s.x+.5)*sx,hy=(s.y+.5)*sy,P=p=>[(p.x+.5)*sx,(p.y+.5)*sy];
+ c.save();c.setLineDash([sx*.35,sx*.3]);c.strokeStyle="rgba(232,207,150,.55)";c.lineWidth=Math.max(1.2,sx*.18);
+ const active={field:1,forest:1,quarry:1,mine:s.buildings?.smithy>0};
+ for(const k of Object.keys(active)){if(!active[k]||!n[k])continue;const [x,y]=P(n[k]);c.beginPath();c.moveTo(hx,hy);c.quadraticCurveTo((hx+x)/2+sy*.6,(hy+y)/2-sx*.4,x,y);c.stroke();}
+ c.setLineDash([]);
+ if(n.field){const [x,y]=P(n.field),z=sx*.85;for(let r=0;r<3;r++)for(let q=0;q<2;q++){const fx=x+(q-1)*z*2.1,fy=y+(r-1.5)*z*.95;c.fillStyle=r%2?"#c8ab5a":"#a99447";c.fillRect(fx,fy,z*2,z*.8);c.strokeStyle="rgba(92,103,55,.75)";c.lineWidth=1;c.beginPath();c.moveTo(fx,fy+z*.4);c.lineTo(fx+z*2,fy+z*.4);c.stroke();}}
+ if(n.forest){const [x,y]=P(n.forest),z=sx*.75;for(let k=0;k<5;k++){const a=k*1.26,tx=x+Math.cos(a)*z*1.6,ty=y+Math.sin(a)*z;c.fillStyle="#6b4a2c";c.fillRect(tx-z*.12,ty,z*.24,z*.6);c.fillStyle=k%2?"#2f5f43":"#3f7550";c.beginPath();c.moveTo(tx,ty-z*1.4);c.lineTo(tx+z*.6,ty+z*.1);c.lineTo(tx-z*.6,ty+z*.1);c.fill();}c.fillStyle="#a57b4f";c.beginPath();c.ellipse(x,y+z*.9,z*.35,z*.18,0,0,Math.PI*2);c.fill();}
+ if(n.quarry){const [x,y]=P(n.quarry),z=sx*.7;c.fillStyle="#7d7768";c.beginPath();c.ellipse(x,y,z*1.7,z*.9,0,0,Math.PI*2);c.fill();for(let k=0;k<4;k++){c.fillStyle=k%2?"#c3bdaf":"#a29c8e";c.beginPath();c.arc(x+(k-1.5)*z*.75,y-z*.15+(k%2)*z*.3,z*.42,0,Math.PI*2);c.fill();}}
+ if(n.mine&&active.mine){const [x,y]=P(n.mine),z=sx*.75;c.fillStyle="#5c5446";c.beginPath();c.moveTo(x-z*1.4,y+z*.6);c.lineTo(x,y-z*1.1);c.lineTo(x+z*1.4,y+z*.6);c.fill();c.fillStyle="#1d1a16";c.beginPath();c.arc(x,y+z*.45,z*.5,Math.PI,0);c.fill();c.strokeStyle="#9b7a4f";c.lineWidth=Math.max(1,z*.18);c.beginPath();c.moveTo(x-z*.6,y+z*.6);c.lineTo(x-z*.6,y-z*.05);c.lineTo(x+z*.6,y-z*.05);c.lineTo(x+z*.6,y+z*.6);c.stroke();}
+ if(n.workshop&&s.buildings?.workshop){const [x,y]=P(n.workshop);isoHouse(c,x,y,sx*.42,"#5b7f96");}
+ c.restore();
+}
+function drawScaffold(c,s,sx,sy,z,time){
+ const n=s.nodes?.site;if(!n)return;const x=(n.x+.5)*sx,y=(n.y+.5)*sy,p=s.project,big=p.type!=="house",k=big?z*1.5:z*1.05;
+ c.save();c.strokeStyle="#8b6a43";c.lineWidth=Math.max(1,k*.18);
+ for(const dx of [-1,0,1]){c.beginPath();c.moveTo(x+dx*k*.8,y+k*.5);c.lineTo(x+dx*k*.8,y-k*1.1);c.stroke();}
+ for(const dy of [.1,-.5]){c.beginPath();c.moveTo(x-k,y+dy*k);c.lineTo(x+k,y+dy*k);c.stroke();}
+ const done=clamp(p.progress/(BUILDINGS[p.type]?.work||10));
+ c.fillStyle="rgba(5,17,19,.75)";c.fillRect(x-k,y+k*.75,k*2,Math.max(2,k*.28));c.fillStyle=p.supplied?"#e7c994":"#8a7a62";c.fillRect(x-k,y+k*.75,k*2*done,Math.max(2,k*.28));
+ c.restore();
+}
+function drawAgents(c,s,sx,sy,time,t){
+ if(!s.agents)return;const size=Math.max(2,sx*.3);c.save();
+ for(const a of s.agents){
+  const gx=(a.px??a.x)+(a.x-(a.px??a.x))*t,gy=(a.py??a.y)+(a.y-(a.py??a.y))*t,x=(gx+.5)*sx,y=(gy+.5)*sy,moving=a.state==="out"||a.state==="back",bob=moving?Math.sin(time*.012+a.id)*size*.25:0,work=a.state==="work"?Math.sin(time*.01+a.id*2)*size*.6:0;
+  c.fillStyle="rgba(10,18,15,.35)";c.beginPath();c.ellipse(x,y+size*1.5,size*.9,size*.32,0,0,Math.PI*2);c.fill();
+  c.fillStyle=ROLE_COLOR[a.role]||"#ddd";c.fillRect(x-size*.5,y-size*.2+bob,size,size*1.5);
+  c.fillStyle="#e9c9a0";c.beginPath();c.arc(x,y-size*.65+bob,size*.48,0,Math.PI*2);c.fill();
+  if(a.state==="work"){c.strokeStyle="#4a3a2a";c.lineWidth=Math.max(.8,size*.25);c.beginPath();c.moveTo(x+size*.5,y+bob);c.lineTo(x+size*1.3,y-size*.6+work);c.stroke();}
+  if(a.carry&&a.state==="back"){c.fillStyle=CARRY_COLOR[a.carry]||"#fff";c.beginPath();c.arc(x+size*.2,y-size*1.4+bob,size*.62,0,Math.PI*2);c.fill();c.strokeStyle="rgba(20,20,20,.5)";c.lineWidth=.8;c.stroke();}
+ }
+ c.restore();
 }
 
 export function renderHistory(ctx, history) {

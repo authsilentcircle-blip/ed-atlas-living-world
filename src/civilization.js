@@ -1,4 +1,6 @@
 // ATLAS v0.8 — human population and emergent civilization layer.
+// v1.3: settlements run a resource economy with individual worker crews (see economy.js).
+import {ensureEconomy,economySummary,BUILDINGS} from "./economy.js";
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
 const pick=(a,r)=>a[Math.floor(r()*a.length)];
 function seeded(seed){let x=(seed>>>0)||1;return()=>{x+=0x6D2B79F5;let t=x;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296;};}
@@ -11,6 +13,7 @@ export function createCivilization(world){
  sites.sort((a,b)=>b.score-a.score);const chosen=[];
  for(const p of sites){if(chosen.every(q=>Math.hypot(p.x-q.x,p.y-q.y)>13)){chosen.push(p);if(chosen.length===3)break;}}
  const settlements=chosen.map((p,i)=>({id:i+1,name:pick(names,r)+" "+["Valley","Hearth","River"][i],x:p.x,y:p.y,population:65+Math.floor(r()*30),food:130+r()*50,housing:70,prosperity:.35,faith:pick(["ancestral customs","river tradition","sky watchers"],r),culture:pick(["weavers","storytellers","builders"],r)}));
+ for(const s of settlements)ensureEconomy(world,s);
  return {population:settlements.reduce((n,s)=>n+s.population,0),settlements,technology:0,discoveries:[],history:[],memory:[],leader:{name:"Aru",title:"First Steward",mood:"curious",lastDecision:"The first settlement has been founded.",policy:"balanced"},lastYear:world.year};
 }
 export function civilizationStats(c){return {population:c.settlements.reduce((n,s)=>n+s.population,0),settlements:c.settlements.length,food:Math.round(c.settlements.reduce((n,s)=>n+s.food,0)),technology:c.technology,discoveries:c.discoveries.length};}
@@ -24,11 +27,11 @@ export function stepCivilization(world){
   }
   land/=count;water/=count;
   const harvest=Math.max(.2,Math.min(2.2,(land*1.35+water*.32)*(world.params.fertility/65)*(world.params.rainfall/70)));
-  s.food=Math.min(900,Math.max(0,s.food+harvest*s.population*.36-s.population*(.22+(world.season===3?.04:0))));
+  // Commons foraging by non-workers; most food now arrives through farm crews (economy.js).
+  s.food=Math.min(900+((s.buildings&&s.buildings.granary)||0)*400,Math.max(0,s.food+harvest*s.population*.14-s.population*(.22+(world.season===3?.04:0))));
   const health=clamp(s.food/Math.max(1,s.population*1.8))*clamp(.45+water);
-  const births=Math.floor(s.population*(.018+.015*health)),deaths=Math.max(0,Math.floor(s.population*(.006+.025*(1-health))));
+  const crowded=s.population>s.housing*1.15?.4:1,births=Math.floor(s.population*(.018+.015*health)*crowded),deaths=Math.max(0,Math.floor(s.population*(.006+.025*(1-health)+.02*(s.cold||0))));
   s.population=Math.max(0,s.population+births-deaths);
-  s.housing=Math.min(100,s.housing+Math.max(0,s.population-s.housing)*.08);
   s.prosperity=clamp(s.prosperity+(s.food/Math.max(1,s.population)>.8?.025:-.035)+(s.housing<s.population*.45?-.02:.01));
   if(s.food>45&&s.population>55&&r()<.24)s.culture=pick(["builders","farmers","healers","traders","astronomers","craft guild"],r);
  }
@@ -47,7 +50,7 @@ export function applyLeaderDirective(world,d){
  const c=world.civilization;if(!c||!d)return false;
  if(["balanced","food-first","growth","knowledge","conservation"].includes(d.policy))c.leader.policy=d.policy;
  if(d.action==="plant_crops"){for(const s of c.settlements){const i=s.y*90+s.x;world.plants[i]=Math.min(1,world.plants[i]+.18);s.food+=8;}}
- else if(d.action==="build_housing"){for(const s of c.settlements){s.housing+=18;s.food=Math.max(0,s.food-4);}}
+ else if(d.action==="build_housing"){for(const s of c.settlements){ensureEconomy(world,s);s.stock.planks+=6;s.stock.stone+=3;if(!s.project)s.project={type:"house",progress:0,supplied:false};s.project.progress+=2;s.food=Math.max(0,s.food-4);}}
  else if(d.action==="store_food"){for(const s of c.settlements)s.food+=12;}
  else if(d.action==="research"){const tech=["stone tools","controlled fire","shelter building","fishing","crop cultivation","animal domestication","pottery","irrigation","writing","metallurgy","medicine","navigation","mechanics","electricity"];if(c.technology<tech.length){const name=tech[c.technology++];c.discoveries.push({year:world.year,name});}}
  else if(d.action==="protect_forest"){for(const s of c.settlements){const i=s.y*90+s.x;world.plants[i]=Math.min(1,world.plants[i]+.08);}}
@@ -73,7 +76,7 @@ export function leaderContext(world){
    rainfall:world.params.rainfall
   },
   civilization:{population:c.population,settlements:c.settlements.length,technology:c.technology},
-  settlements:c.settlements.map(settlement=>({name:settlement.name,population:settlement.population,food:Math.round(settlement.food),housing:Math.round(settlement.housing),culture:settlement.culture})),
+  settlements:c.settlements.map(settlement=>({name:settlement.name,population:settlement.population,food:Math.round(settlement.food),housing:Math.round(settlement.housing),culture:settlement.culture,economy:settlement.stock?economySummary(settlement):null})),
   discoveries:c.discoveries.map(discovery=>discovery.name),
   policy:c.leader.policy,
   apocalypse:world.apocalypse?{active:!!world.apocalypse.active,stage:world.apocalypse.stage,turns:world.apocalypse.turns,impacts:world.apocalypse.impactCount}:null,

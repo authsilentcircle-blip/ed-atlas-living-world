@@ -54,7 +54,7 @@ ATLAS is a free, mobile-first living-world and civilization simulator hosted on 
 - v1.1.0: immortal AI concept, automatic Gemini attempts every four simulated years, memory carried into year-1 rebirth, model discovery/error handling.
 - v1.1.1: fixed Gemini model resource path and API-key header handling; added durable project memory.
 - v1.1.2: merged PR #14; prioritized Gemini 3.5 Flash-Lite, removed retired Gemini 2.x fallbacks, removed unsupported sampling config.
-- v1.1.3 (current fix): bypass model-list discovery entirely and call models/gemini-3.5-flash-lite directly; bump app version and service-worker cache to force stale mobile clients to refresh.
+- v1.1.3: bypass model-list discovery entirely and call models/gemini-3.5-flash-lite directly; bump app version and service-worker cache to force stale mobile clients to refresh.
 
 ## Gemini behavior and security
 - Gemini is optional; built-in deterministic leader remains active if no key is supplied or Gemini fails.
@@ -94,3 +94,15 @@ ATLAS is a free, mobile-first living-world and civilization simulator hosted on 
 - Civilization overlay redesigned with larger walled medieval towns, gates, corner towers, central keep, isometric houses, crop plots, windmill and small animated groups of people; roads connect settlements.
 - This is a rendering/visual improvement. The underlying civilization remains an aggregate model; deeper construction, production chains and individual agents are future work.
 - v1.2.0 source pushed directly to main; verify Actions deployment before calling it live.
+- Deployment of v1.2.0 later confirmed successful in GitHub Actions.
+
+## ATLAS v1.3.0 — production chains, worker crews, terrain fix (2026-12-18)
+- New module src/economy.js: per-settlement stockpiles (food, wood, stone, ore, planks, tools) and production chains. Fields -> food -> people; forest -> wood -> planks -> buildings; quarry -> stone -> tools/buildings; mine -> ore -> iron tools (needs metallurgy + smithy); winter burns firewood.
+- Buildings are constructed by builders from planks/stone over several seasons: house (+6 beds), granary (food cap), workshop (planks/tools output), smithy. Housing now follows built houses; tools multiply gathering yield.
+- Agent-level simulation: each settlement has a capped set of worker-crew agents (farmers, woodcutters, quarriers, miners, crafters, builders). Labour is reassigned from settlement needs each season; agents walk between home and work-site nodes on the map; forest nodes deplete and move.
+- Economy runs every seasonal step (also during apocalypse survival). Old saves initialize economy lazily via ensureEconomy; save version unchanged.
+- UI: new "Production chains" panel with settlement selector, stock bars with needs, crew counts, buildings and current construction project. Map shows fields, forest, quarry, mine, scaffolding and moving workers (interpolated between steps).
+- Live-build fixes: (1) the most visible rendering problem was the blocky 90x59 terrain mosaic from v1.2.0; terrain is now bilinearly sampled at 2x with smooth coastlines, using an optimized numeric loop (~3.7 ms per redraw in headless Chromium, cached per simulation tick). (2) Play button label/aria state now matches whether the simulation is running (it previously said "Start simulation" while running). The remaining console 404 is just /favicon.ico.
+- Tests: tests/model-smoke.mjs now checks production, construction, agent bounds, determinism and save/reload of crews.
+- Known limitations / next: economy balance still rough in some seeds (populations grow somewhat larger than v1.2); trade between settlements along roads, per-agent needs/age, and AI leader awareness of stockpiles are natural next steps.
+

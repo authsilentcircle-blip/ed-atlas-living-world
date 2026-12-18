@@ -173,3 +173,31 @@ assert.doesNotMatch(geminiUi, /gemini-2\.[05]-flash/,
   "retired Gemini 2.x models are not referenced");
 assert.match(geminiUi, /generationConfig: \{ maxOutputTokens \}/,
   "3.5 Flash-Lite request omits unsupported sampling parameters");
+
+// v1.3 settlement economy: crews gather, craft and build, and saves keep it.
+{
+  const { economySummary, ROLES } = await import("../src/economy.js");
+  const eco = createWorld(4321);
+  const s0 = eco.civilization.settlements[0];
+  assert.ok(s0.stock && s0.agents.length >= 3 && s0.nodes.field && s0.nodes.forest, "settlements start with stockpiles, crews and work sites");
+  const startHouses = s0.buildings.house;
+  for (let i = 0; i < 160; i++) stepYear(eco);
+  const s1 = eco.civilization.settlements[0];
+  for (const key of ["food", "wood", "planks"]) assert.ok(s1.produced[key] > 0, key + " is produced through the economy");
+  assert.ok(s1.buildings.house > startHouses, "builders complete new houses from planks and stone");
+  assert.ok(s1.housing >= s1.buildings.house * 6 * .7, "housing follows constructed houses");
+  for (const a of s1.agents) {
+    assert.ok(ROLES.includes(a.role), "agent role is valid");
+    assert.ok(Number.isFinite(a.x) && Number.isFinite(a.y) && a.x >= 0 && a.x < 90 && a.y >= 0 && a.y < 59, "agent stays on the map");
+  }
+  const summary = economySummary(s1);
+  for (const v of Object.values(summary.stock)) assert.ok(Number.isFinite(v) && v >= 0, "stockpiles stay finite and nonnegative");
+  const again = createWorld(4321);
+  for (let i = 0; i < 160; i++) stepYear(again);
+  assert.deepEqual(economySummary(again.civilization.settlements[0]), summary, "economy is reproducible from the same seed");
+  saveWorld(eco);
+  const reloaded = loadWorld();
+  assert.equal(reloaded.civilization.settlements[0].agents.length, s1.agents.length, "worker crews survive save and reload");
+  stepYear(reloaded);
+  console.log("ATLAS v1.3 economy tests passed", summary);
+}

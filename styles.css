@@ -56,3 +56,25 @@
 .civilization-panel{overflow:hidden}
 .civil-stat strong{font-variant-numeric:tabular-nums}
 @media(max-width:600px){.leader-actions{grid-template-columns:1fr 1fr}.leader-actions button{font-size:10px;padding:10px 8px}.hydrology-status{font-size:8px}}
+
+/* v1.3 settlement economy */
+.economy-card{margin-top:14px;padding:14px;border:1px solid rgba(231,201,148,.22);border-radius:14px;background:rgba(5,20,24,.55)}
+.economy-heading{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.economy-heading h3{margin:2px 0 0;font-size:1.05rem}
+.economy-select{font-size:.72rem;letter-spacing:.08em;color:#bfcfc6;display:flex;gap:6px;align-items:center}
+.economy-select select{background:#0b2128;color:#f3e7cb;border:1px solid rgba(231,201,148,.3);border-radius:8px;padding:5px 8px;max-width:170px}
+.economy-stock{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.res{padding:8px;border-radius:10px;background:rgba(255,255,255,.04)}
+.res small{display:block;font-size:.66rem;letter-spacing:.08em;color:#a9bdb4}
+.res strong{font-size:1rem;color:#fff0cf}
+.res .bar{height:4px;border-radius:3px;background:rgba(255,255,255,.08);margin-top:5px;overflow:hidden}
+.res .bar span{display:block;height:100%;background:#e7c994}
+.res.low .bar span{background:#dc8b68}.res.low strong{color:#f3b08f}
+.economy-chain{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0;font-size:.74rem;color:#cfdcd5}
+.economy-chain span{padding:4px 8px;border-radius:999px;background:rgba(143,207,145,.08);border:1px solid rgba(143,207,145,.18)}
+.economy-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.economy-row small{font-size:.66rem;letter-spacing:.08em;color:#a9bdb4}
+.economy-chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}
+.chip{font-size:.72rem;padding:3px 7px;border-radius:999px;background:rgba(255,255,255,.06);color:#f3e7cb;display:inline-flex;align-items:center;gap:5px}
+.chip i{width:8px;height:8px;border-radius:2px;display:inline-block}
+@media (max-width:560px){.economy-stock{grid-template-columns:repeat(2,minmax(0,1fr))}.economy-row{grid-template-columns:1fr}}

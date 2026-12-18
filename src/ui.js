@@ -2,6 +2,7 @@ import { getStats, seasonName } from "./world.js";
 import { runPairedExperiment, runReplicatedExperiment } from "./experiments.js";
 import { renderWorld, renderHistory, renderWildlife, renderCivilization } from "./render.js";
 import { civilizationStats, applyLeaderDirective, leaderContext } from "./civilization.js";
+import { economySummary, settlementNeeds, foodCapacity, ROLES } from "./economy.js";
 
 const $ = id => document.getElementById(id);
 const fmt = value => Math.round(value).toLocaleString("en-IN");
@@ -13,7 +14,7 @@ export function createUI(getWorld, actions) {
   const wildlifeContext = wildlifeCanvas.getContext("2d");
   let visualSeason = getWorld().season, previousSeason = visualSeason, seasonChangedAt = 0;
 
-  function drawWildlife(now = performance.now(), animate = getWorld().running) {
+  function drawWildlife(now = performance.now(), animate = getWorld().running, progress = 1) {
     const world = getWorld();
     if (world.season !== visualSeason) {
       previousSeason = visualSeason;
@@ -22,7 +23,7 @@ export function createUI(getWorld, actions) {
     }
     const blend = seasonChangedAt ? Math.min(1, (now - seasonChangedAt) / 850) : 1;
     renderWildlife(wildlifeContext, world, now, animate, previousSeason, visualSeason, blend);
-    renderCivilization(wildlifeContext, world, now);
+    renderCivilization(wildlifeContext, world, now, progress);
     if (blend >= 1) previousSeason = visualSeason;
   }
 
@@ -55,6 +56,8 @@ export function createUI(getWorld, actions) {
       : stats.pressure < .42 ? "UNDER PRESSURE" : "HIGH STRESS";
     $("pressure-bar").style.width = Math.max(4, stats.pressure * 100) + "%";
     $("run-state").textContent = world.running ? "SIMULATION RUNNING" : "SIMULATION PAUSED";
+    const play = $("play-button"); if (play) { play.textContent = world.running ? "❚❚ Pause" : "▶ Start simulation"; play.setAttribute("aria-pressed", String(world.running)); }
+    drawEconomy(world);
     $("world-status").textContent = stats.pressure < .18 ? "WORLD STABLE"
       : stats.pressure < .42 ? "ECOLOGICAL PRESSURE" : "HIGH STRESS";
 
@@ -73,6 +76,45 @@ export function createUI(getWorld, actions) {
   }
 
   $("play-button").addEventListener("click", () => actions.toggle());
+
+  // v1.3 settlement economy panel.
+  const ROLE_LABEL = { farmer: "Farmers", woodcutter: "Woodcutters", quarrier: "Quarriers", miner: "Miners", crafter: "Crafters", builder: "Builders" };
+  const ROLE_DOT = { farmer: "#e2c46a", woodcutter: "#8a5a35", quarrier: "#b9b6ad", miner: "#7c4a48", crafter: "#5f8fb0", builder: "#d27a4a" };
+  let economyChoice = null;
+  const select = $("economy-settlement");
+  select?.addEventListener("change", () => { economyChoice = Number(select.value); drawEconomy(getWorld()); });
+  function chip(text, color) { const el = document.createElement("span"); el.className = "chip"; if (color) { const i = document.createElement("i"); i.style.background = color; el.append(i); } el.append(text); return el; }
+  function drawEconomy(world) {
+    const list = world.civilization?.settlements || [];
+    if (!select || !list.length) return;
+    const ids = list.map(s => s.id).join(",");
+    if (select.dataset.ids !== ids || [...select.options].some((o, k) => o.textContent !== list[k].name + " · " + list[k].population)) {
+      select.replaceChildren(...list.map(s => { const o = document.createElement("option"); o.value = s.id; o.textContent = s.name + " · " + s.population; return o; }));
+      select.dataset.ids = ids;
+    }
+    let s = list.find(x => x.id === economyChoice) || list.slice().sort((a, b) => b.population - a.population)[0];
+    economyChoice = s.id; select.value = String(s.id);
+    if (!s.stock) return;
+    const e = economySummary(s), needs = settlementNeeds(world, s);
+    const targets = { food: Math.min(foodCapacity(s), s.population * 2.6), wood: s.population * .12 + 14, stone: 14, ore: 12, planks: 8, tools: s.population * .18 };
+    const tiles = [["food", "FOOD"], ["wood", "WOOD"], ["stone", "STONE"], ["planks", "PLANKS"], ["tools", "TOOLS"], ["ore", "ORE"]].map(([k, label]) => {
+      const d = document.createElement("div"), low = (needs[k] || 0) > .6 && (k !== "ore" || needs.ore > 0);
+      d.className = "res" + (low ? " low" : "");
+      const sm = document.createElement("small"); sm.textContent = label + (low ? " · NEEDED" : "");
+      const st = document.createElement("strong"); st.textContent = fmt(e.stock[k]);
+      const bar = document.createElement("div"); bar.className = "bar"; const fill = document.createElement("span");
+      fill.style.width = Math.min(100, e.stock[k] / Math.max(1, targets[k]) * 100) + "%"; bar.append(fill);
+      d.append(sm, st, bar); return d;
+    });
+    $("economy-stock").replaceChildren(...tiles);
+    $("economy-labour").replaceChildren(...ROLES.filter(r => e.labour[r]).map(r => chip(e.labour[r] + " " + (e.labour[r] === 1 ? ROLE_LABEL[r].slice(0, -1) : ROLE_LABEL[r]), ROLE_DOT[r])));
+    const b = e.buildings;
+    $("economy-buildings").replaceChildren(chip(b.house + " houses · " + e.housing + " beds"), ...["granary", "workshop", "smithy"].filter(k => b[k]).map(k => chip(b[k] + " " + k + (b[k] > 1 ? (k === "smithy" ? "ies" : "s") : ""))));
+    const p = e.project;
+    $("economy-project").textContent = (p ? "Building: " + p.label + " — " + (p.supplied ? Math.round(p.progress * 100) + "% built" : "waiting for materials (planks and stone)") + ". " : "No construction under way. ")
+      + (s.cold > .2 ? "Last winter ran short of firewood; people went cold. " : "")
+      + (s.population > s.housing * 1.15 ? "Overcrowded: births slow until more houses are built." : "");
+  }
   $("step-button").addEventListener("click", () => { actions.step(); draw(); });
   $("reset-button").addEventListener("click", () => {
     if (confirm("Create a new random world? Current unsaved progress will be lost.")) {
