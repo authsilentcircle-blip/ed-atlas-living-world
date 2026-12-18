@@ -80,6 +80,8 @@ ATLAS is a free, mobile-first living-world and civilization simulator hosted on 
 - v1.1.3 fix committed directly to main: remove model-list discovery and call models/gemini-3.5-flash-lite directly; bump index/package version and service-worker cache to atlas-v113 to force refresh.
 - First v1.1.3 workflow run failed only because tests/model-smoke.mjs still asserted the removed model-preference array. The ecological/model checks passed; the stale assertion failed before deployment.
 - Follow-up commit 1a4290ebc78dd0586283412c816f63e708e61eeb updates the regression test to verify direct Gemini 3.5 Flash-Lite selection, no model-list discovery, no retired Gemini 2.x references, and supported generation config.
-- A new GitHub Actions run is expected from the follow-up commit; verify its deployment status before telling the user v1.1.3 is live.
+- v1.1.3 deployment succeeded in Actions run 50357779622, including both test and deploy jobs. User still reported the same old Gemini 2.5 message after that deployment, indicating the phone may still be executing stale cached JavaScript or another stale tab/PWA client.
+- v1.1.4 changes are committed directly to main: SW cache atlas-v114, network-first/no-store JavaScript module fetches, service-worker registration with updateViaCache:none plus reg.update(), visible v1.1.4 label, and clearer error text naming the exact 3.5 Flash-Lite endpoint.
+- Verify the newest v1.1.4 Actions deployment before asking the user to reopen. If exact 2.5 error persists after the visible app label says v1.1.4, investigate whether another source/app tab is producing the error; current src/ui.js contains no Gemini 2.5 request path.
 - After deployment user should fully close old ATLAS tab and reopen the live URL; enter key again if needed and test. If 404 persists, capture exact new error; never request the key.
 - Next: verify v1.1.3 deployment, then continue proactive ATLAS development.
