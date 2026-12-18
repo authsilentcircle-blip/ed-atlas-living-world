@@ -189,7 +189,7 @@ export function createUI(getWorld, actions) {
     setKeyStatus("Sending the leader a report about food, water, settlements and the current era…");
     try {
       const context = leaderContext(getWorld());
-      const prompt = "You are an AI adviser to a human civilization in the ATLAS world simulator. Consider this report: " + JSON.stringify(context) +
+      const prompt = "You are the long-term AI adviser to a human civilization in ATLAS. Study the memory chronicle, earlier decisions, remembered disasters and population history in this report. Avoid repeating choices that the recorded outcomes show were harmful. If the apocalypse has begun, prioritize immediate human survival and rebuilding. Current report: " + JSON.stringify(context) +
         ". Choose exactly one action from plant_crops, build_housing, store_food, research, protect_forest, celebrate. Choose policy from balanced, food-first, growth, knowledge, conservation. Return ONLY JSON with keys action, policy, mood, reason. Keep reason under 160 characters.";
       const raw = await geminiGenerate(key, prompt, 220);
       const match = raw.match(/\{[\s\S]*\}/);
