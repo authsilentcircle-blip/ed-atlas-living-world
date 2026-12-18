@@ -6,19 +6,25 @@ const names=["Aru","Mira","Kelan","Sena","Tarin","Nima","Oren","Luma","Eren","Su
 const technologies=["stone tools","controlled fire","shelter building","fishing","crop cultivation","animal domestication","pottery","irrigation","writing","metallurgy","medicine","navigation","mechanics","electricity"];
 export function createCivilization(world){
  const r=seeded(world.seed^0xA71A5),sites=[];
- for(let y=5;y<54;y++)for(let x=5;x<85;x++){const i=y*90+x;if(world.elevation[i]>.46&&world.elevation[i]<.78&&world.water[i]>.08&&world.fertility[i]>.35)sites.push({x,y,score:world.water[i]+world.fertility[i]});}
+ for(let y=5;y<54;y++)for(let x=5;x<85;x++){const i=y*90+x;if(world.elevation[i]>.46&&world.elevation[i]<.82&&world.fertility[i]>.48)sites.push({x,y,score:world.water[i]*.8+world.fertility[i]+(1-world.elevation[i])*.2});}
+ if(!sites.length){for(let y=5;y<54;y++)for(let x=5;x<85;x++){const i=y*90+x;if(world.elevation[i]>.44)sites.push({x,y,score:world.fertility[i]+world.water[i]});}}
  sites.sort((a,b)=>b.score-a.score);const chosen=[];
  for(const p of sites){if(chosen.every(q=>Math.hypot(p.x-q.x,p.y-q.y)>13)){chosen.push(p);if(chosen.length===3)break;}}
- const settlements=chosen.map((p,i)=>({id:i+1,name:pick(names,r)+" "+["Valley","Hearth","River"][i],x:p.x,y:p.y,population:24+Math.floor(r()*16),food:65+r()*25,housing:35,prosperity:.35,faith:pick(["ancestral customs","river tradition","sky watchers"],r),culture:pick(["weavers","storytellers","builders"],r)}));
+ const settlements=chosen.map((p,i)=>({id:i+1,name:pick(names,r)+" "+["Valley","Hearth","River"][i],x:p.x,y:p.y,population:65+Math.floor(r()*30),food:130+r()*50,housing:70,prosperity:.35,faith:pick(["ancestral customs","river tradition","sky watchers"],r),culture:pick(["weavers","storytellers","builders"],r)}));
  return {population:settlements.reduce((n,s)=>n+s.population,0),settlements,technology:0,discoveries:[],history:[],memory:[],leader:{name:"Aru",title:"First Steward",mood:"curious",lastDecision:"The first settlement has been founded.",policy:"balanced"},lastYear:world.year};
 }
 export function civilizationStats(c){return {population:c.settlements.reduce((n,s)=>n+s.population,0),settlements:c.settlements.length,food:Math.round(c.settlements.reduce((n,s)=>n+s.food,0)),technology:c.technology,discoveries:c.discoveries.length};}
 export function stepCivilization(world){
  const c=world.civilization;if(!c)return;const r=seeded((world.seed+world.year*7919+c.population*13)>>>0);
  for(const s of c.settlements){
-  const i=s.y*90+s.x,land=world.plants[i]||0,water=world.water[i]||0;
-  const harvest=Math.max(.05,Math.min(1.4,(land*1.2+water*.22)*world.params.fertility/60));
-  s.food=Math.max(0,s.food+harvest*9-s.population*(.24+(world.season===3?.06:0)));
+  let land=0,water=0,count=0;
+  for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){
+   const x=Math.max(0,Math.min(89,s.x+dx)),y=Math.max(0,Math.min(58,s.y+dy)),j=y*90+x;
+   land+=world.plants[j]||0;water+=world.water[j]||0;count++;
+  }
+  land/=count;water/=count;
+  const harvest=Math.max(.2,Math.min(2.2,(land*1.35+water*.32)*(world.params.fertility/65)*(world.params.rainfall/70)));
+  s.food=Math.max(0,s.food+harvest*14-s.population*(.24+(world.season===3?.05:0)));
   const health=clamp(s.food/Math.max(1,s.population*1.8))*clamp(.45+water);
   const births=Math.floor(s.population*(.018+.012*health)),deaths=Math.max(0,Math.floor(s.population*(.009+.035*(1-health))));
   s.population=Math.max(0,s.population+births-deaths);
