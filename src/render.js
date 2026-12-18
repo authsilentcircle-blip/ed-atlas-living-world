@@ -303,6 +303,42 @@ function drawSeasonParticles(ctx, world, W, H, time) {
   ctx.restore();
 }
 
+export function renderCivilization(ctx, world) {
+  const c = world.civilization;
+  if (!c) return;
+  const sx = ctx.canvas.width / CONFIG.width, sy = ctx.canvas.height / CONFIG.height;
+  ctx.save();
+  for (const settlement of c.settlements) {
+    const x = (settlement.x + .5) * sx, y = (settlement.y + .5) * sy;
+    const scale = Math.max(.8, Math.min(2.5, .8 + Math.sqrt(settlement.population) * .055));
+    // Settlement glow and clustered timber/stone buildings.
+    ctx.fillStyle = "rgba(255,210,128,.13)";
+    ctx.beginPath(); ctx.arc(x, y, 10 * scale, 0, Math.PI * 2); ctx.fill();
+    for (let n = 0; n < Math.min(5, 1 + Math.floor(settlement.population / 35)); n++) {
+      const ox = (n % 3 - 1) * 4.2 * scale, oy = (Math.floor(n / 3) - .5) * 4 * scale;
+      ctx.fillStyle = "#6b4936"; ctx.fillRect(x + ox - 2.2 * scale, y + oy, 4.4 * scale, 4 * scale);
+      ctx.fillStyle = "#c98a58"; ctx.beginPath();
+      ctx.moveTo(x + ox - 3 * scale, y + oy); ctx.lineTo(x + ox, y + oy - 3 * scale);
+      ctx.lineTo(x + ox + 3 * scale, y + oy); ctx.closePath(); ctx.fill();
+    }
+    // Tiny moving people: deterministic crowd dots, presentation only.
+    for (let n = 0; n < Math.min(12, Math.ceil(settlement.population / 9)); n++) {
+      const phase = n * 2.399 + settlement.id;
+      const px = x + Math.cos(phase + world.tick * .09) * (5 + n % 3) * scale;
+      const py = y + Math.sin(phase + world.tick * .07) * (4 + n % 2) * scale;
+      ctx.fillStyle = n % 4 === 0 ? "#f2d18a" : "#d7e4d2";
+      ctx.beginPath(); ctx.arc(px, py, Math.max(1.1, scale * .8), 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.font = "bold 9px system-ui";
+    ctx.textAlign = "center";
+    ctx.fillStyle = "rgba(5,16,18,.8)";
+    ctx.fillText(settlement.name, x + 1, y - 10 * scale + 1);
+    ctx.fillStyle = "#f4e6c5";
+    ctx.fillText(settlement.name, x, y - 10 * scale);
+  }
+  ctx.restore();
+}
+
 export function renderHistory(ctx, history) {
   const W = ctx.canvas.width, H = ctx.canvas.height;
   ctx.clearRect(0, 0, W, H);
