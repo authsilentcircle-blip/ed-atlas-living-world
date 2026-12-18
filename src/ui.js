@@ -114,26 +114,10 @@ export function createUI(getWorld, actions) {
     }
   }
 
-  async function discoverGeminiModel(key) {
-    let response, payload;
-    try {
-      response = await fetch("https://generativelanguage.googleapis.com/v1beta/models", {
-        headers: { "x-goog-api-key": key }
-      });
-      payload = await response.json().catch(() => ({}));
-    } catch (error) {
-      throw new Error("Could not reach Google Gemini. Check your internet connection or browser network restrictions. " + (error?.message || ""));
-    }
-    if (!response.ok) throw geminiError(response.status, payload);
-    const models = (payload.models || []).filter(model => (model.supportedGenerationMethods || []).includes("generateContent"));
-    const preference = ["gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-3.7-flash", "gemini-3.6-flash", "gemini-3.8-flash", "gemini-3.1-flash-lite"];
-    for (const name of preference) {
-      const found = models.find(model => model.name?.endsWith("/" + name));
-      if (found) return found.name; // Keep Google's full "models/<model>" resource path.
-    }
-    const fallback = models.find(model => /models\/gemini-3(?:\\.|-).*flash/i.test(model.name || ""));
-    if (fallback?.name) return fallback.name;
-    throw new Error("Google returned no Gemini models supporting generateContent for this key. Check that the Generative Language API is enabled for the key's Google Cloud project.");
+  // Use Google's explicitly recommended model directly. Listing models first can
+  // return stale/limited catalogs and accidentally keep selecting retired Gemini 2.5.
+  async function discoverGeminiModel() {
+    return "models/gemini-3.5-flash-lite";
   }
   function geminiError(status, payload) {
     const detail = payload?.error?.message || "Google did not provide an error description.";
@@ -144,7 +128,7 @@ export function createUI(getWorld, actions) {
     return new Error("Gemini request failed (HTTP " + status + "). " + detail);
   }
   async function geminiGenerate(key, prompt, maxOutputTokens = 160) {
-    const model = await discoverGeminiModel(key);
+    const model = await discoverGeminiModel();
     let response, payload;
     try {
       response = await fetch("https://generativelanguage.googleapis.com/v1beta/" + model + ":generateContent", {
