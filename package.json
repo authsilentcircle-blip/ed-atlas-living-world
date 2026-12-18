@@ -4,6 +4,6 @@
   "version": "0.4.0",
   "type": "module",
   "scripts": {
-    "test": "node tests/model-smoke.mjs"
+    "test": "node --check src/render.js && node tests/model-smoke.mjs"
   }
 }
