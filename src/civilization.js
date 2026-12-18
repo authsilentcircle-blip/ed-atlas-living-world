@@ -57,7 +57,36 @@ export function applyLeaderDirective(world,d){
  world.events.unshift({year:world.year,message:"Leader "+c.leader.name+": "+c.leader.lastDecision});return true;
 }
 export function leaderContext(world){
- const c=world.civilization;return {year:world.year,season:["Spring","Summer","Autumn","Winter"][world.season],ecology:{plants:+(world.plants.reduce((a,b)=>a+b,0)/world.plants.length).toFixed(3),water:+(world.water.reduce((a,b)=>a+b,0)/world.water.length).toFixed(3),temperature:world.params.temperature,rainfall:world.params.rainfall},civilization:{population:c.population,settlements:c.settlements.length,technology:c.technology},settlements:c.settlements.map(s=>({name:s.name,population:s.population,food:Math.round(s.food),culture:s.culture})),discoveries:c.discoveries.map(d=>d.name),policy:c.leader.policy};}
+ const c=world.civilization,archive=c.memory||[];
+ const recentDecisions=archive.filter(entry=>entry.type==="leader_decision").slice(-24);
+ const majorEvents=archive.filter(entry=>entry.type==="world_event"||entry.type==="civilization_memory").slice(-30);
+ const actionCounts={};
+ for(const entry of archive)if(entry.type==="leader_decision"&&entry.action)actionCounts[entry.action]=(actionCounts[entry.action]||0)+1;
+ return {
+  year:world.year,
+  season:["Spring","Summer","Autumn","Winter"][world.season],
+  ecology:{
+   plants:+(world.plants.reduce((a,b)=>a+b,0)/world.plants.length).toFixed(3),
+   water:+(world.water.reduce((a,b)=>a+b,0)/world.water.length).toFixed(3),
+   temperature:world.params.temperature,
+   rainfall:world.params.rainfall
+  },
+  civilization:{population:c.population,settlements:c.settlements.length,technology:c.technology},
+  settlements:c.settlements.map(settlement=>({name:settlement.name,population:settlement.population,food:Math.round(settlement.food),housing:Math.round(settlement.housing),culture:settlement.culture})),
+  discoveries:c.discoveries.map(discovery=>discovery.name),
+  policy:c.leader.policy,
+  apocalypse:world.apocalypse?{active:!!world.apocalypse.active,stage:world.apocalypse.stage,turns:world.apocalypse.turns,impacts:world.apocalypse.impactCount}:null,
+  memory:{
+   archiveEntries:archive.length,
+   firstRememberedYear:archive[0]?.year??world.year,
+   latestRememberedYear:archive[archive.length-1]?.year??world.year,
+   decisionsByAction:actionCounts,
+   recentDecisions:recentDecisions.map(entry=>({year:entry.year,action:entry.action,reason:entry.reason,population:entry.population,apocalypse:entry.apocalypse})),
+   majorEvents:majorEvents.map(entry=>({year:entry.year,type:entry.type,message:entry.message})),
+   populationHistory:(c.history||[]).slice(-20)
+  }
+ };
+}
 
 const remember=(c,entry)=>{c.memory=c.memory||[];c.memory.push({...entry,sequence:c.memory.length+1});if(c.memory.length>2000)c.memory.splice(0,c.memory.length-2000);};
 export function autonomousLeader(world){
