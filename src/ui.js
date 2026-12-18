@@ -22,7 +22,7 @@ export function createUI(getWorld, actions) {
     }
     const blend = seasonChangedAt ? Math.min(1, (now - seasonChangedAt) / 850) : 1;
     renderWildlife(wildlifeContext, world, now, animate, previousSeason, visualSeason, blend);
-    renderCivilization(wildlifeContext, world);
+    renderCivilization(wildlifeContext, world, now);
     if (blend >= 1) previousSeason = visualSeason;
   }
 
