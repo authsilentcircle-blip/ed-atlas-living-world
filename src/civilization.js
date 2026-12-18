@@ -34,11 +34,11 @@ export function stepCivilization(world){
  }
  c.population=c.settlements.reduce((n,s)=>n+s.population,0);
  if(c.population>70&&c.settlements.some(s=>s.food>25)&&c.technology<technologies.length&&r()<(.12+c.settlements.length*.025)){
-  const name=technologies[c.technology++];c.discoveries.push({year:world.year,name});world.events.unshift({year:world.year,message:"Human discovery: "+name+"."});
+  const name=technologies[c.technology++];c.discoveries.push({year:world.year,name});remember(c,{year:world.year,type:"discovery",name});world.events.unshift({year:world.year,message:"Human discovery: "+name+"."});
  }
  if(c.population>110&&c.settlements.length<6&&r()<.18){
   const p=c.settlements.slice().sort((a,b)=>b.population-a.population)[0],x=Math.max(4,Math.min(85,p.x+Math.floor(r()*19)-9)),y=Math.max(4,Math.min(54,p.y+Math.floor(r()*17)-8));
-  if(world.elevation[y*90+x]>.44){c.settlements.push({id:Math.max(...c.settlements.map(s=>s.id))+1,name:pick(names,r)+" Camp",x,y,population:12,food:30,housing:12,prosperity:.3,faith:p.faith,culture:"pioneers"});world.events.unshift({year:world.year,message:"A new human settlement has formed beyond "+p.name+"."});}
+  if(world.elevation[y*90+x]>.44){c.settlements.push({id:Math.max(...c.settlements.map(s=>s.id))+1,name:pick(names,r)+" Camp",x,y,population:12,food:30,housing:12,prosperity:.3,faith:p.faith,culture:"pioneers"});remember(c,{year:world.year,type:"settlement_founded",name:c.settlements[c.settlements.length-1].name,population:12});world.events.unshift({year:world.year,message:"A new human settlement has formed beyond "+p.name+"."});}
  }
  c.population=c.settlements.reduce((n,s)=>n+s.population,0);c.history.push({year:world.year,population:c.population,settlements:c.settlements.length,technology:c.technology});if(c.history.length>180)c.history.shift();c.lastYear=world.year;
  autonomousLeader(world);
@@ -59,7 +59,7 @@ export function applyLeaderDirective(world,d){
 export function leaderContext(world){
  const c=world.civilization,archive=c.memory||[];
  const recentDecisions=archive.filter(entry=>entry.type==="leader_decision").slice(-24);
- const majorEvents=archive.filter(entry=>entry.type==="world_event"||entry.type==="civilization_memory").slice(-30);
+ const majorEvents=archive.filter(entry=>["world_event","civilization_memory","discovery","settlement_founded"].includes(entry.type)).slice(-100);
  const actionCounts={};
  for(const entry of archive)if(entry.type==="leader_decision"&&entry.action)actionCounts[entry.action]=(actionCounts[entry.action]||0)+1;
  return {
@@ -88,7 +88,7 @@ export function leaderContext(world){
  };
 }
 
-const remember=(c,entry)=>{c.memory=c.memory||[];c.memory.push({...entry,sequence:c.memory.length+1});if(c.memory.length>2000)c.memory.splice(0,c.memory.length-2000);};
+const remember=(c,entry)=>{c.memory=c.memory||[];c.memory.push({...entry,sequence:c.memory.length+1});if(c.memory.length>10000)c.memory.splice(0,c.memory.length-10000);};
 export function autonomousLeader(world){
  const c=world.civilization;if(!c||!c.settlements.length)return;
  const totalFood=c.settlements.reduce((n,s)=>n+s.food,0),pop=c.population;
