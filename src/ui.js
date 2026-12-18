@@ -1,6 +1,7 @@
 import { getStats, seasonName } from "./world.js";
 import { runPairedExperiment, runReplicatedExperiment } from "./experiments.js";
-import { renderWorld, renderHistory, renderWildlife } from "./render.js";
+import { renderWorld, renderHistory, renderWildlife, renderCivilization } from "./render.js";
+import { civilizationStats, applyLeaderDirective, leaderContext } from "./civilization.js";
 
 const $ = id => document.getElementById(id);
 const fmt = value => Math.round(value).toLocaleString("en-IN");
@@ -21,6 +22,7 @@ export function createUI(getWorld, actions) {
     }
     const blend = seasonChangedAt ? Math.min(1, (now - seasonChangedAt) / 850) : 1;
     renderWildlife(wildlifeContext, world, now, animate, previousSeason, visualSeason, blend);
+    renderCivilization(wildlifeContext, world);
     if (blend >= 1) previousSeason = visualSeason;
   }
 
@@ -31,6 +33,14 @@ export function createUI(getWorld, actions) {
     drawWildlife();
 
     $("year-value").textContent = String(world.year).padStart(4, "0");
+    const people = civilizationStats(world.civilization);
+    $("human-population").textContent = people.population.toLocaleString("en-IN");
+    $("human-settlements").textContent = String(people.settlements);
+    $("human-tech").textContent = String(people.technology);
+    $("human-discoveries").textContent = world.civilization.discoveries.slice(-3).map(d => d.name).join(" · ") || "Awaiting discovery";
+    $("leader-name").textContent = world.civilization.leader.name + " · " + world.civilization.leader.title;
+    $("leader-mood").textContent = world.civilization.leader.mood;
+    $("leader-decision").textContent = world.civilization.leader.lastDecision;
     $("season-value").textContent = seasonName[world.season] + " · YEAR " + world.year;
     $("plant-count").textContent = fmt(stats.plants * 1000);
     $("grazer-count").textContent = fmt(stats.grazers * 10000);
@@ -87,6 +97,46 @@ export function createUI(getWorld, actions) {
     button.addEventListener("click", () => { actions.event(button.dataset.event); draw(); });
   });
   $("clear-log").addEventListener("click", () => { actions.clearLog(); draw(); });
+
+  const keyInput = $("gemini-key");
+  $("save-gemini-key").addEventListener("click", () => {
+    const key = keyInput.value.trim();
+    if (!key) { toast("Paste your Gemini API key first."); return; }
+    sessionStorage.setItem("atlas-gemini-key", key);
+    keyInput.value = "";
+    $("gemini-status").textContent = "Key saved in this browser tab session only.";
+    toast("Gemini key saved for this session.");
+  });
+  $("ask-leader").addEventListener("click", async () => {
+    const key = sessionStorage.getItem("atlas-gemini-key");
+    const status = $("gemini-status"), button = $("ask-leader");
+    if (!key) { status.textContent = "Add your Gemini API key above. It is never saved in the repository."; return; }
+    button.disabled = true; button.textContent = "Leader is thinking…";
+    status.textContent = "Consulting the leader’s current world report…";
+    try {
+      const context = leaderContext(getWorld());
+      const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: "You are the leader of a small human civilization in a simulated ecosystem. Protect people, consider food, water, shelter, ecology and long-term development. Choose exactly one allowed action: plant_crops, build_housing, store_food, research, protect_forest, celebrate. Choose policy: balanced, food-first, growth, knowledge, conservation. Reply with ONLY valid JSON: {action,policy,mood,reason}. Keep reason under 160 characters. Do not claim real-world facts." }] },
+          contents: [{ role: "user", parts: [{ text: "Current civilization report: " + JSON.stringify(context) + ". Decide the single most useful next action." }] }],
+          generationConfig: { temperature: 0.7, responseMimeType: "application/json", maxOutputTokens: 220 }
+        })
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload?.error?.message || "Gemini request failed (" + response.status + ").");
+      const raw = payload?.candidates?.[0]?.content?.parts?.map(p => p.text || "").join("");
+      const directive = JSON.parse(raw);
+      if (!applyLeaderDirective(getWorld(), directive)) throw new Error("Leader returned an unsupported action. Try again.");
+      status.textContent = "Directive applied: " + directive.action + " · " + directive.reason;
+      draw();
+    } catch (error) {
+      status.textContent = "Leader connection issue: " + (error?.message || "unknown error");
+    } finally {
+      button.disabled = false; button.textContent = "Ask AI leader";
+    }
+  });
 
 
   $("run-experiment").addEventListener("click", () => {
