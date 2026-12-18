@@ -55,7 +55,8 @@ ATLAS is a free, mobile-first living-world and civilization simulator, hosted on
 - v1.0.1: expanded persistent AI memory chronicle.
 - v1.0.2: Android rendering/performance hotfix.
 - v1.1.0: immortal AI concept, automatic Gemini decision attempts every four simulated years, memory carried into year-1 rebirth, Gemini model discovery/error handling.
-- v1.1.1 (in progress): visible version-label correction and Gemini endpoint/key-header fix. Do not call live until deployment is verified.
+- v1.1.1: corrected Gemini model resource path and API-key header handling; added durable project memory.
+- v1.1.2 (in progress): prioritize Gemini 3.5 Flash-Lite, remove retired Gemini 2.x fallbacks, and align request settings with the 3.5 Flash-Lite API.
 
 ## Gemini behavior and security
 - Gemini is optional. Built-in deterministic survival decisions remain active if no key is supplied or Gemini fails.
@@ -75,7 +76,7 @@ ATLAS is a free, mobile-first living-world and civilization simulator, hosted on
 - People are aggregate population and visual settlement groups, not individually tracked lives/families/jobs.
 
 ## Current work and next steps
-- Gemini API key has failed for the user. The endpoint-path defect described above is fixed in the v1.1.1 development branch, but a successful on-device test is still required.
+- Gemini API key reported 404 because discovery prioritized retired gemini-2.5-flash. v1.1.2 changes priority to gemini-3.5-flash-lite and removes Gemini 2.x fallback; user must retest on-device.
 - PR #12 fixed the stale header version label and was merged after its test passed; the combined v1.1.1 release aligns visible label, package version and service-worker cache.
 - After deployment, user should reopen/reload the site, enter the key again if needed, and tap Test connection. If it still fails, request only the exact status/error text, never the key.
 - Next priorities: add isolated tests for Gemini endpoint construction and error classification; keep mobile rendering responsive; evolve human simulation only when performance permits.
