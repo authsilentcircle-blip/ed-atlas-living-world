@@ -69,6 +69,9 @@ assert.equal(migrated.params.rainfall, 72, "older saves migrate to the stable Ea
 // AI leader actions are constrained to explicit in-game interventions.
 const context = leaderContext(first);
 assert.equal(context.year, first.year);
+assert.ok(context.memory.archiveEntries>=1,"AI context includes the persistent archive size");
+assert.ok(context.memory.recentDecisions.length>=1,"AI context includes previous autonomous decisions");
+assert.ok(Array.isArray(context.memory.majorEvents),"AI context includes remembered world events");
 assert.equal(applyLeaderDirective(first, { action: "store_food", policy: "food-first", reason: "Prepare for winter." }), true);
 assert.equal(first.civilization.leader.policy, "food-first");
 assert.equal(applyLeaderDirective(first, { action: "arbitrary_code" }), false);
