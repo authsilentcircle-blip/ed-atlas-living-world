@@ -3,7 +3,7 @@ import { createCivilization, stepCivilization, rememberWorldEvent, autonomousLea
 // All rates are illustrative teaching parameters, not calibrated Earth-system constants.
 export const CONFIG = Object.freeze({
   width: 90, height: 59, historyLimit: 180,
-  initialPlants: 0.48, initialGrazers: 0.035, initialPredators: 0.009
+  initialPlants: 0.66, initialGrazers: 0.052, initialPredators: 0.013
 });
 const clamp = (v, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, v));
 
@@ -29,17 +29,17 @@ export function createWorld(seed = (Date.now() >>> 0), params = {}) {
       + Math.cos(ny * 9 + nx * 3) * .1;
     const coast = Math.min(nx, 1 - nx, ny, 1 - ny);
     elevation[i] = clamp(.34 + coast * .85 + ridge + rng() * .18);
-    water[i] = clamp((.52 - elevation[i]) * 2.4);
-    fertility[i] = clamp(.25 + rng() * .55 + (1 - elevation[i]) * .1);
-    soilNutrients[i] = elevation[i] < .43 ? 0 : .32 + rng() * .5;
-    detritus[i] = elevation[i] < .43 ? 0 : .025 + rng() * .035;
+    water[i] = elevation[i] < .43 ? clamp(.78 + rng() * .18) : clamp((.64 - elevation[i]) * 1.6 + .08 + rng() * .08);
+    fertility[i] = clamp(.45 + rng() * .35 + (1 - elevation[i]) * .1);
+    soilNutrients[i] = elevation[i] < .43 ? 0 : .62 + rng() * .48;
+    detritus[i] = elevation[i] < .43 ? 0 : .035 + rng() * .045;
     plants[i] = elevation[i] < .43 ? 0
-      : CONFIG.initialPlants * (.45 + rng() * .65) * fertility[i];
+      : CONFIG.initialPlants * (.72 + rng() * .42) * fertility[i];
   }
 
   const world = {
     seed, year: 1, season: 0, tick: 0,
-    params: { rainfall: 55, temperature: 18, fertility: 60, ...params },
+    params: { rainfall: 72, temperature: 16, fertility: 82, ...params },
     elevation, water, fertility, soilNutrients, detritus, plants, grazers, predators,
     rng, history: [], events: [], running: false, pressure: 0, civilization: null, apocalypse: null
   };
@@ -86,7 +86,7 @@ export function stepYear(world) {
   // Water balance: seasonal rainfall, evaporation and a small downhill-loss term.
   for (let i = 0; i < n; i++) {
     const evaporation = .012 + Math.max(0, temp - 10) * .0018;
-    let water = world.water[i] + rain * .10 * seasonal - evaporation;
+    let water = world.water[i] + rain * .055 * seasonal - evaporation;
     if (world.elevation[i] < .40) water += .08;
     let flow = 0;
     for (const j of neighbours(i, width, height)) {
@@ -264,7 +264,7 @@ export function getStats(world) {
 
 export function saveWorld(world) {
   const data = {
-    version: 5, apocalypse: world.apocalypse, civilization: world.civilization, seed: world.seed, year: world.year, season: world.season,
+    version: 6, apocalypse: world.apocalypse, civilization: world.civilization, seed: world.seed, year: world.year, season: world.season,
     tick: world.tick, params: world.params, history: world.history, events: world.events,
     arrays: {
       elevation: Array.from(world.elevation), water: Array.from(world.water),
@@ -282,7 +282,7 @@ export function loadWorld() {
   if (!raw) return null;
   try {
     const data = JSON.parse(raw);
-    if (![2, 3, 4, 5].includes(data.version) || !data.arrays) return null;
+    if (![2, 3, 4, 5, 6].includes(data.version) || !data.arrays) return null;
     const world = createWorld(data.seed, data.params);
     for (const key of Object.keys(data.arrays)) {
       world[key] = Float32Array.from(data.arrays[key]);
@@ -303,7 +303,19 @@ export function loadWorld() {
     world.tick = data.tick;
     world.history = data.history || [];
     world.events = data.events || [];
-    world.civilization = data.civilization || createCivilization(world);\n    world.apocalypse = data.apocalypse || null;
+    world.civilization = data.civilization || createCivilization(world);
+    if(data.version<6){
+      world.params={rainfall:72,temperature:16,fertility:82};
+      for(let i=0;i<world.elevation.length;i++)if(world.elevation[i]>=.43){
+        world.water[i]=clamp(world.water[i]+.09);
+        world.fertility[i]=clamp(world.fertility[i]+.1);
+        world.soilNutrients[i]=Math.min(1.5,world.soilNutrients[i]+.12);
+        world.plants[i]=clamp(world.plants[i]+.10);
+      }
+      if(!world.civilization.settlements?.length)world.civilization=createCivilization(world);
+      world.civilization.memory=world.civilization.memory||[];
+    }
+    world.apocalypse = data.apocalypse || null;
     return world;
   } catch {
     return null;
