@@ -312,8 +312,13 @@ export function loadWorld() {
         world.soilNutrients[i]=Math.min(1.5,world.soilNutrients[i]+.12);
         world.plants[i]=clamp(world.plants[i]+.10);
       }
-      if(!world.civilization.settlements?.length)world.civilization=createCivilization(world);
       world.civilization.memory=world.civilization.memory||[];
+      const savedPopulation=(world.civilization.settlements||[]).reduce((sum,settlement)=>sum+(settlement.population||0),0);
+      if(!world.apocalypse?.active&&(!world.civilization.settlements?.length||savedPopulation<20)){
+        const archive=world.civilization.memory.slice();
+        world.civilization=createCivilization(world);
+        world.civilization.memory=archive;
+      }
     }
     world.apocalypse = data.apocalypse || null;
     return world;
