@@ -320,7 +320,8 @@ export function loadWorld() {
         world.civilization.memory=archive;
       }
     }
-    world.apocalypse = data.apocalypse || null;\n    world.legacyArchive = data.legacyArchive || [];
+    world.apocalypse = data.apocalypse || null;
+    world.legacyArchive = data.legacyArchive || [];
     return world;
   } catch {
     return null;
