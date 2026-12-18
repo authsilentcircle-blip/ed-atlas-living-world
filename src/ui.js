@@ -115,14 +115,25 @@ export function createUI(getWorld, actions) {
   }
 
   async function discoverGeminiModel(key) {
-    const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models?key=" + encodeURIComponent(key));
-    const payload = await response.json().catch(() => ({}));
+    let response, payload;
+    try {
+      response = await fetch("https://generativelanguage.googleapis.com/v1beta/models", {
+        headers: { "x-goog-api-key": key }
+      });
+      payload = await response.json().catch(() => ({}));
+    } catch (error) {
+      throw new Error("Could not reach Google Gemini. Check your internet connection or browser network restrictions. " + (error?.message || ""));
+    }
     if (!response.ok) throw geminiError(response.status, payload);
     const models = (payload.models || []).filter(model => (model.supportedGenerationMethods || []).includes("generateContent"));
-    const preference = ["gemini-3.8-flash", "gemini-3.7-flash", "gemini-3.5-flash-lite", "gemini-2.5-flash"];
-    for (const name of preference) { const found = models.find(model => model.name?.endsWith("/" + name)); if (found) return found.name.replace(/^models\//, ""); }
-    if (models.length) return (models.find(model => /flash/i.test(model.name)) || models[0]).name.replace(/^models\//, "");
-    throw new Error("Google returned no Gemini models supporting generateContent for this key. Enable the Generative Language API or check the key's project restrictions.");
+    const preference = ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-2.5-flash-lite"];
+    for (const name of preference) {
+      const found = models.find(model => model.name?.endsWith("/" + name));
+      if (found) return found.name; // Keep Google's full "models/<model>" resource path.
+    }
+    const fallback = models.find(model => /flash/i.test(model.name || "")) || models[0];
+    if (fallback?.name) return fallback.name;
+    throw new Error("Google returned no Gemini models supporting generateContent for this key. Check that the Generative Language API is enabled for the key's Google Cloud project.");
   }
   function geminiError(status, payload) {
     const detail = payload?.error?.message || "Google did not provide an error description.";
@@ -134,11 +145,17 @@ export function createUI(getWorld, actions) {
   }
   async function geminiGenerate(key, prompt, maxOutputTokens = 160) {
     const model = await discoverGeminiModel(key);
-    const response = await fetch("https://generativelanguage.googleapis.com/v1beta/" + model + ":generateContent?key=" + encodeURIComponent(key), {
-      method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { temperature: 0.35, maxOutputTokens } })
-    });
-    const payload = await response.json().catch(() => ({}));
+    let response, payload;
+    try {
+      response = await fetch("https://generativelanguage.googleapis.com/v1beta/" + model + ":generateContent", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+        body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { temperature: 0.35, maxOutputTokens } })
+      });
+      payload = await response.json().catch(() => ({}));
+    } catch (error) {
+      throw new Error("Could not reach Google's Gemini generation service. Check your internet connection or browser network restrictions. " + (error?.message || ""));
+    }
     if (!response.ok) throw geminiError(response.status, payload);
     const text = payload?.candidates?.[0]?.content?.parts?.map(part => part.text || "").join("").trim();
     if (!text) throw new Error(payload?.promptFeedback?.blockReason || payload?.candidates?.[0]?.finishReason || "Gemini returned no text.");
