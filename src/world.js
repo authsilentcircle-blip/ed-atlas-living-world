@@ -1,4 +1,4 @@
-import { createCivilization, stepCivilization } from "./civilization.js";
+import { createCivilization, stepCivilization, rememberWorldEvent, autonomousLeader } from "./civilization.js";
 // ATLAS v0.8 — spatial ecosystem + human civilization model with an explicit, simplified soil nutrient cycle.
 // All rates are illustrative teaching parameters, not calibrated Earth-system constants.
 export const CONFIG = Object.freeze({
@@ -41,7 +41,7 @@ export function createWorld(seed = (Date.now() >>> 0), params = {}) {
     seed, year: 1, season: 0, tick: 0,
     params: { rainfall: 55, temperature: 18, fertility: 60, ...params },
     elevation, water, fertility, soilNutrients, detritus, plants, grazers, predators,
-    rng, history: [], events: [], running: false, pressure: 0, civilization: null
+    rng, history: [], events: [], running: false, pressure: 0, civilization: null, apocalypse: null
   };
   scatter(world, grazers, Math.floor(n * CONFIG.initialGrazers), .75);
   scatter(world, predators, Math.floor(n * CONFIG.initialPredators), .55);
@@ -71,6 +71,7 @@ function neighbours(i, width, height) {
 const seasonalFactor = season => [1.12, 1, .78, .55][season];
 
 export function stepYear(world) {
+  if(world.year>=3000){stepApocalypse(world);return getStats(world);}
   const { width, height } = CONFIG, n = width * height, p = world.params;
   const season = world.season, rain = clamp(p.rainfall / 100);
   const temp = p.temperature, landFertility = clamp(p.fertility / 100);
@@ -177,7 +178,7 @@ export function stepYear(world) {
   const stats = getStats(world);
   world.tick++;
   world.season = (world.season + 1) % 4;
-  if (world.season === 0) { world.year++; stepCivilization(world); }
+  if (world.season === 0) { world.year=Math.min(3000,world.year+1); stepCivilization(world); if(world.year===3000&&!world.apocalypse)beginApocalypse(world); }
   stats.year = world.year;
   world.pressure = clamp(
     Math.abs(stats.grazers * .8 - stats.plants * .18)
@@ -263,7 +264,7 @@ export function getStats(world) {
 
 export function saveWorld(world) {
   const data = {
-    version: 4, civilization: world.civilization, seed: world.seed, year: world.year, season: world.season,
+    version: 5, apocalypse: world.apocalypse, civilization: world.civilization, seed: world.seed, year: world.year, season: world.season,
     tick: world.tick, params: world.params, history: world.history, events: world.events,
     arrays: {
       elevation: Array.from(world.elevation), water: Array.from(world.water),
@@ -281,7 +282,7 @@ export function loadWorld() {
   if (!raw) return null;
   try {
     const data = JSON.parse(raw);
-    if (![2, 3, 4].includes(data.version) || !data.arrays) return null;
+    if (![2, 3, 4, 5].includes(data.version) || !data.arrays) return null;
     const world = createWorld(data.seed, data.params);
     for (const key of Object.keys(data.arrays)) {
       world[key] = Float32Array.from(data.arrays[key]);
@@ -302,7 +303,7 @@ export function loadWorld() {
     world.tick = data.tick;
     world.history = data.history || [];
     world.events = data.events || [];
-    world.civilization = data.civilization || createCivilization(world);
+    world.civilization = data.civilization || createCivilization(world);\n    world.apocalypse = data.apocalypse || null;
     return world;
   } catch {
     return null;
@@ -310,3 +311,39 @@ export function loadWorld() {
 }
 
 export const seasonName = ["SPRING", "SUMMER", "AUTUMN", "WINTER"];
+
+function beginApocalypse(world){
+ const c=world.civilization;world.apocalypse={active:true,stage:"the great flood",turns:0,impactCount:0,startedAt:3000,casualties:0,records:[]};
+ const before=c.population;let survivors=0;
+ for(const s of c.settlements){s.population=Math.max(0,Math.floor(s.population*.32));s.food*=.45;s.housing*=.7;survivors+=s.population;}
+ c.population=survivors;world.apocalypse.casualties=before-survivors;
+ for(let i=0;i<world.water.length;i++){if(world.elevation[i]<.66)world.water[i]=Math.min(1,world.water[i]+.72);if(world.elevation[i]>.78)world.water[i]=Math.max(0,world.water[i]-.08);world.plants[i]*=.48;world.grazers[i]*=.4;world.predators[i]*=.5;}
+ const msg="YEAR 3000: THE GREAT FLOOD. The old world is broken. Humanity must survive with what remains.";
+ logEvent(world,msg);rememberWorldEvent(world,msg);c.memory=c.memory||[];c.memory.push({year:3000,type:"civilization_memory",message:"The Great Flood began. The leader remembers the lost world and must rebuild."});
+}
+function stepApocalypse(world){
+ const a=world.apocalypse;if(!a){beginApocalypse(world);return;}
+ a.turns++;const c=world.civilization;
+ if(a.turns===1||a.turns%3===0){
+  a.stage="meteor winter";a.impactCount++;
+  const rng=mulberry32((world.seed+a.turns*104729)>>>0);let destroyed=0;
+  for(let i=0;i<world.plants.length;i++)if(world.elevation[i]>.43&&rng()<.13){world.plants[i]*=.08;world.water[i]*=.72;world.soilNutrients[i]*=.8;destroyed++;}
+  for(const s of c.settlements){if(rng()<.38){const loss=Math.floor(s.population*.18);s.population-=loss;a.casualties+=loss;s.food*=.72;}}
+  const msg="Meteor impact "+a.impactCount+": fire, dust and crop failure devastate the remaining land.";
+  logEvent(world,msg);rememberWorldEvent(world,msg);
+ }
+ // Slow post-impact recovery: surviving settlements must feed, shelter and rebuild.
+ const globalWater=world.water.reduce((x,y)=>x+y,0)/world.water.length;
+ for(const s of c.settlements){
+  const cell=s.y*90+s.x,localFood=world.plants[cell]||0;
+  s.food=Math.max(0,s.food+(localFood*.7+globalWater*.15)*5-s.population*.19);
+  if(s.food<Math.max(4,s.population*.35)){const loss=Math.max(0,Math.ceil(s.population*.035));s.population=Math.max(0,s.population-loss);a.casualties+=loss;}
+  else if(s.food>s.population*.9&&s.housing>s.population*.5)s.population+=Math.max(0,Math.floor(s.population*.008));
+  s.housing=Math.min(100,s.housing+1.2);
+ }
+ c.population=c.settlements.reduce((n,s)=>n+s.population,0);
+ if(c.population===0){a.stage="humanity lost";logEvent(world,"The last human settlement has fallen. The archive remembers what happened.");}
+ else if(c.population>0&&a.turns%4===0){a.stage="survival and rebuilding";logEvent(world,"Survivors adapt: the leader orders food, shelter and recovery.");}
+ if(a.turns%4===0){c.history.push({year:3000,population:c.population,settlements:c.settlements.length,technology:c.technology,era:"after the end"});autonomousLeader(world);}
+ world.year=3000;world.season=(world.season+1)%4;
+}
