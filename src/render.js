@@ -28,71 +28,16 @@ function sample(field, x, y) {
   return (a * (1 - tx) + b * tx) * (1 - ty) + (c * (1 - tx) + d * tx) * ty;
 }
 
-export function renderWorld(ctx, world) {
-  const { width, height } = CONFIG;
-  const W = ctx.canvas.width, H = ctx.canvas.height;
-  const sx = W / width, sy = H / height;
-  const seed = Number(world.seed) || 1;
-  ctx.clearRect(0, 0, W, H);
-
-  // Smoothly interpolate the simulation grid into a higher-resolution terrain field.
-  const scale = 2, rw = width * scale, rh = height * scale;
-  const image = ctx.createImageData(rw, rh);
-  for (let py = 0; py < rh; py++) {
-    const gy = py / scale;
-    for (let px = 0; px < rw; px++) {
-      const gx = px / scale, i = (py * rw + px) * 4;
-      const e = sample(world.elevation, gx, gy);
-      const water = sample(world.water, gx, gy);
-      const plants = sample(world.plants, gx, gy);
-      const moisture = sample(world.water, gx, gy);
-      const west = sample(world.elevation, gx - .8, gy);
-      const east = sample(world.elevation, gx + .8, gy);
-      const north = sample(world.elevation, gx, gy - .8);
-      const south = sample(world.elevation, gx, gy + .8);
-      const hillshade = clamp(.94 + (west - east) * 2.0 + (north - south) * 1.65, .68, 1.2);
-      let c;
-      if (e < .43 || water > .48) {
-        const depth = clamp((.54 - e) * 2.3 + water * .65);
-        c = color(C.shallows, C.deep, depth);
-        if (e > .405) c = color(C.sand, C.shallows, clamp((.43 - e) * 32));
-      } else {
-        const altitude = clamp((e - .43) * 1.8);
-        const dry = clamp((.5 - moisture) * 1.5);
-        c = color(C.earth, C.meadow, clamp(plants * 1.35 + moisture * .12 - dry * .22));
-        c = mix(c, rgb(C.soil), altitude * .45);
-        if (plants > .48) c = mix(c, rgb(C.forest), clamp((plants - .48) * 1.35));
-        if (e > .84) c = mix(c, rgb("#d8d6c5"), clamp((e - .84) * 4.5));
-      }
-      c = c.map(channel => channel * hillshade);
-      const grain = (hash(px, py, seed) - .5) * 7;
-      image.data[i] = clamp(c[0] + grain, 0, 255);
-      image.data[i + 1] = clamp(c[1] + grain, 0, 255);
-      image.data[i + 2] = clamp(c[2] + grain, 0, 255);
-      image.data[i + 3] = 255;
-    }
-  }
-  const terrain = document.createElement("canvas");
-  terrain.width = rw; terrain.height = rh;
-  terrain.getContext("2d").putImageData(image, 0, 0);
-  ctx.imageSmoothingEnabled = true;
-  ctx.drawImage(terrain, 0, 0, W, H);
-
-  drawWaterDetails(ctx, world, sx, sy, seed);
-  drawRiverNetworks(ctx, world, sx, sy);
-  drawContours(ctx, world, sx, sy);
-  drawVegetation(ctx, world, sx, sy, seed);
-
-  const shade = ctx.createLinearGradient(0, 0, 0, H);
-  shade.addColorStop(0, "rgba(7,20,24,.04)");
-  shade.addColorStop(1, "rgba(4,14,18,.24)");
-  ctx.fillStyle = shade; ctx.fillRect(0, 0, W, H);
-  const vignette = ctx.createRadialGradient(W / 2, H / 2, H * .15, W / 2, H / 2, W * .72);
-  vignette.addColorStop(0, "rgba(0,0,0,0)");
-  vignette.addColorStop(1, "rgba(2,10,14,.24)");
-  ctx.fillStyle = vignette; ctx.fillRect(0, 0, W, H);
+export function renderWorld(ctx,w){
+ const {width,height}=CONFIG,W=ctx.canvas.width,H=ctx.canvas.height,sx=W/width,sy=H/height,seed=Number(w.seed)||1;ctx.clearRect(0,0,W,H);
+ const im=ctx.createImageData(width,height);
+ for(let y=0;y<height;y++)for(let x=0;x<width;x++){const i=y*width+x,p=i*4,e=w.elevation[i],v=w.water[i],pl=w.plants[i],shade=clamp(.94+(w.elevation[y*width+Math.max(0,x-1)]-w.elevation[y*width+Math.min(width-1,x+1)])*1.35+(w.elevation[Math.max(0,y-1)*width+x]-w.elevation[Math.min(height-1,y+1)*width+x])*1.1,.72,1.16);let c;
+ if(e<.43||v>.48){c=color(C.shallows,C.deep,clamp((.54-e)*2.3+v*.65));if(e>.405)c=color(C.sand,C.shallows,clamp((.43-e)*32));}
+ else{c=color(C.earth,C.meadow,clamp(pl*1.35+v*.12-clamp((.5-v)*1.5)*.22));c=mix(c,rgb(C.soil),clamp((e-.43)*1.8)*.38);if(pl>.48)c=mix(c,rgb(C.forest),clamp((pl-.48)*1.25));if(e>.84)c=mix(c,rgb("#d8d6c5"),clamp((e-.84)*4.5));}
+ const g=(hash(x,y,seed)-.5)*5;im.data[p]=clamp(c[0]*shade+g,0,255);im.data[p+1]=clamp(c[1]*shade+g,0,255);im.data[p+2]=clamp(c[2]*shade+g,0,255);im.data[p+3]=255;}
+ const layer=document.createElement("canvas");layer.width=width;layer.height=height;layer.getContext("2d").putImageData(im,0,0);ctx.imageSmoothingEnabled=true;ctx.drawImage(layer,0,0,W,H);drawRiverNetworks(ctx,w,sx,sy);drawVegetation(ctx,w,sx,sy,seed);
+ const shade=ctx.createLinearGradient(0,0,0,H);shade.addColorStop(0,"rgba(7,20,24,.01)");shade.addColorStop(1,"rgba(4,14,18,.18)");ctx.fillStyle=shade;ctx.fillRect(0,0,W,H);
 }
-
 
 function drawRiverNetworks(ctx, world, sx, sy) {
   const { width, height } = CONFIG;
@@ -179,36 +124,13 @@ function drawContours(ctx, w, sx, sy) {
   ctx.restore();
 }
 
-function drawVegetation(ctx, w, sx, sy, seed) {
-  const { width, height } = CONFIG;
-  ctx.save();
-  for (let y = 1; y < height - 1; y += 1) for (let x = 1; x < width - 1; x += 1) {
-    const i = y * width + x, p = w.plants[i];
-    if (p < .16 || w.elevation[i] < .43) continue;
-    const r = hash(x, y, seed + 91), px = (x + .5) * sx, py = (y + .5) * sy;
-    if (p > .42 && r < clamp((p - .35) * .95)) {
-      const size = sx * (.18 + r * .18);
-      ctx.fillStyle = "rgba(22,57,44,.36)";
-      ctx.beginPath(); ctx.ellipse(px + size * .22, py + size * .42, size * 1.1, size * .5, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = r > .55 ? "#477d55" : "#386d4d";
-      ctx.beginPath(); ctx.arc(px, py, size, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = "rgba(190,213,143,.28)";
-      ctx.beginPath(); ctx.arc(px - size * .28, py - size * .28, size * .48, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = "#705d42";
-      ctx.fillRect(px - size * .09, py + size * .35, size * .18, size * .48);
-    } else if (r < p * .72) {
-      ctx.strokeStyle = "rgba(192,211,133,.55)";
-      ctx.lineWidth = Math.max(.6, sx * .055);
-      ctx.beginPath(); ctx.moveTo(px, py + sy * .12);
-      ctx.quadraticCurveTo(px - sx * .1, py - sy * .15, px - sx * .16, py - sy * .25);
-      ctx.moveTo(px, py + sy * .12);
-      ctx.quadraticCurveTo(px + sx * .1, py - sy * .12, px + sx * .18, py - sy * .22);
-      ctx.stroke();
-    }
-  }
-  ctx.restore();
+function drawVegetation(ctx,w,sx,sy,seed){
+ const {width,height}=CONFIG;ctx.save();
+ for(let y=1;y<height-1;y+=2)for(let x=1;x<width-1;x+=2){const i=y*width+x,p=w.plants[i];if(p<.24||w.elevation[i]<.43)continue;const r=hash(x,y,seed+91);if(r>clamp((p-.12)*.62))continue;const px=(x+.5)*sx,py=(y+.5)*sy;
+ if(p>.58&&r<.48){const z=Math.max(1.1,sx*(.24+r*.16));ctx.fillStyle="rgba(13,39,29,.24)";ctx.beginPath();ctx.ellipse(px+z*.3,py+z*.55,z*1.4,z*.55,0,0,Math.PI*2);ctx.fill();ctx.fillStyle=r>.28?"#477b50":"#356849";ctx.beginPath();ctx.arc(px,py,z,0,Math.PI*2);ctx.fill();ctx.fillStyle="rgba(199,219,153,.3)";ctx.beginPath();ctx.arc(px-z*.3,py-z*.28,z*.42,0,Math.PI*2);ctx.fill();}
+ else{ctx.fillStyle="rgba(179,199,125,.42)";ctx.fillRect(px,py,Math.max(.7,sx*.09),Math.max(.7,sy*.1));}}
+ ctx.restore();
 }
-
 
 const SEASON_TINTS = [
   [174, 207, 160], // spring
@@ -235,28 +157,10 @@ export function renderWildlife(ctx, world, time = 0, animate = true,
   drawSeasonParticles(ctx, world, W, H, time);
 }
 
-function drawMovingAnimals(ctx, world, field, sx, sy, fill, time, animate, predator) {
-  const { width, height } = CONFIG;
-  const seed = (Number(world.seed) || 1) + (predator ? 701 : 401);
-  ctx.save();
-  for (let y = 1; y < height - 1; y++) for (let x = 1; x < width - 1; x++) {
-    const i = y * width + x, amount = field[i];
-    if (amount < .075 || world.elevation[i] < .43) continue;
-    const baseChance = clamp(amount * (predator ? 1.9 : 2.7));
-    if (hash(x, y, seed) > baseChance) continue;
-    const count = Math.min(predator ? 2 : 3, 1 + Math.floor(amount * 1.15));
-    for (let k = 0; k < count; k++) {
-      const phase = hash(x * 7 + k * 13, y * 11 + k * 5, seed + 29) * Math.PI * 2;
-      const driftX = animate ? Math.sin(time * .00115 + phase) * .22 : 0;
-      const driftY = animate ? Math.cos(time * .00091 + phase) * .12 : 0;
-      const px = (x + .5 + driftX) * sx;
-      const py = (y + .5 + driftY) * sy;
-      const stride = animate ? Math.sin(time * .012 + phase) : 0;
-      drawAnimal(ctx, px, py, sx, fill, phase, stride, predator,
-        Math.max(.8, sx * (predator ? .59 : .67)));
-    }
-  }
-  ctx.restore();
+function drawMovingAnimals(ctx,w,field,sx,sy,fill,time,animate,predator){
+ const {width,height}=CONFIG,seed=(Number(w.seed)||1)+(predator?701:401),budget=predator?34:190;let n=0;ctx.save();
+ for(let y=1;y<height-1&&n<budget;y+=predator?1:2)for(let x=1;x<width-1&&n<budget;x+=predator?1:2){const i=y*width+x,a=field[i];if(a<(predator?.075:.10)||w.elevation[i]<.43||hash(x,y,seed)>clamp(a*(predator?1.9:1.15)))continue;const phase=hash(x*7,y*11,seed+29)*Math.PI*2,dx=animate?Math.sin(time*.0007+phase)*.16:0,dy=animate?Math.cos(time*.0006+phase)*.10:0;drawAnimal(ctx,(x+.5+dx)*sx,(y+.5+dy)*sy,sx,fill,phase,animate?Math.sin(time*.008+phase):0,predator,Math.max(1.1,sx*(predator?.72:.82)));n++;}
+ ctx.restore();
 }
 
 function drawAnimal(ctx, x, y, cell, fill, phase, stride, predator, size) {
@@ -359,83 +263,26 @@ function drawSeasonParticles(ctx, world, W, H, time) {
   ctx.restore();
 }
 
-export function renderCivilization(ctx, world, time = 0) {
-  const c = world.civilization;
-  if (!c?.settlements?.length) return;
-  const sx = ctx.canvas.width / CONFIG.width, sy = ctx.canvas.height / CONFIG.height;
-  ctx.save();
-  ctx.lineCap = "round";
-  // Ancient paths link the settlements and make the human footprint visible at a glance.
-  if (c.settlements.length > 1) {
-    ctx.beginPath();
-    c.settlements.forEach((settlement, index) => {
-      const x = (settlement.x + .5) * sx, y = (settlement.y + .5) * sy;
-      if (!index) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-    });
-    ctx.strokeStyle = "rgba(240,205,136,.58)";
-    ctx.lineWidth = Math.max(1.4, sx * .16);
-    ctx.setLineDash([5, 5]); ctx.stroke(); ctx.setLineDash([]);
-  }
-  for (const settlement of c.settlements) {
-    const x = (settlement.x + .5) * sx, y = (settlement.y + .5) * sy;
-    const scale = Math.max(1.55, Math.min(2.6, 1.1 + Math.sqrt(settlement.population) * .085));
-    const pulse = 1 + Math.sin(time * .002 + settlement.id) * .055;
-    const glow = ctx.createRadialGradient(x, y, 2, x, y, 22 * scale * pulse);
-    glow.addColorStop(0, "rgba(255,221,153,.34)");
-    glow.addColorStop(1, "rgba(255,190,105,0)");
-    ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(x, y, 22 * scale * pulse, 0, Math.PI * 2); ctx.fill();
-
-    // Visible settlement hub, clustered houses and a central watchtower.
-    ctx.fillStyle = "rgba(4,14,15,.34)";
-    ctx.beginPath(); ctx.ellipse(x, y + 7 * scale, 15 * scale, 8 * scale, 0, 0, Math.PI * 2); ctx.fill();
-    const houses = Math.min(9, 5 + Math.floor(settlement.population / 45));
-    for (let n = 0; n < houses; n++) {
-      const angle = n * 2.399;
-      const radius = (n % 2 ? 8 : 5) * scale;
-      const hx = x + Math.cos(angle) * radius, hy = y + Math.sin(angle) * radius * .62;
-      const w = 5.4 * scale, h = 4.5 * scale;
-      ctx.fillStyle = "rgba(24,25,22,.48)";
-      ctx.fillRect(hx - w * .5 + 1.4, hy - h * .3 + 2, w, h);
-      ctx.fillStyle = n % 3 === 0 ? "#b77a4d" : "#806044";
-      ctx.fillRect(hx - w * .5, hy - h * .4, w, h);
-      ctx.fillStyle = n % 2 ? "#dca66b" : "#c78b58";
-      ctx.beginPath(); ctx.moveTo(hx - w * .65, hy - h * .4);
-      ctx.lineTo(hx, hy - h * 1.05); ctx.lineTo(hx + w * .65, hy - h * .4);
-      ctx.closePath(); ctx.fill();
-      ctx.strokeStyle = "rgba(255,226,174,.55)"; ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.moveTo(hx - w * .45, hy - h * .38); ctx.lineTo(hx + w * .45, hy - h * .38); ctx.stroke();
-    }
-    // Larger animated human silhouettes: head, body and legs, not invisible single-pixel dots.
-    const people = Math.min(18, Math.max(7, Math.ceil(settlement.population / 6)));
-    for (let n = 0; n < people; n++) {
-      const phase = n * 2.399 + settlement.id;
-      const orbit = (10 + (n % 4) * 2.5) * scale;
-      const px = x + Math.cos(phase + time * .00055) * orbit;
-      const py = y + Math.sin(phase * 1.17 + time * .00042) * orbit * .42;
-      const personScale = scale * (.72 + (n % 3) * .08);
-      ctx.fillStyle = "rgba(5,13,13,.42)";
-      ctx.beginPath(); ctx.ellipse(px + 1.3, py + 4.5, 2.6 * personScale, 1.4 * personScale, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = n % 4 === 0 ? "#f5d78f" : n % 3 === 0 ? "#d5e0cb" : "#c78b64";
-      ctx.beginPath(); ctx.arc(px, py - 2.2 * personScale, 1.8 * personScale, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = n % 4 === 0 ? "#f5d78f" : "#e6d8bd";
-      ctx.lineWidth = 2 * personScale;
-      ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px, py + 3.5 * personScale);
-      ctx.moveTo(px, py + 1.1 * personScale); ctx.lineTo(px - 2.2 * personScale, py + 3 * personScale);
-      ctx.moveTo(px, py + 1.1 * personScale); ctx.lineTo(px + 2.2 * personScale, py + 3 * personScale);
-      ctx.stroke();
-    }
-    // Label plate keeps settlement names readable over every biome.
-    const label = settlement.name + " · " + settlement.population;
-    ctx.font = "bold 11px system-ui";
-    const width = ctx.measureText(label).width + 14;
-    const labelY = y - 21 * scale;
-    ctx.fillStyle = "rgba(5,17,19,.83)";
-    ctx.beginPath(); ctx.roundRect(x - width / 2, labelY - 10, width, 17, 6); ctx.fill();
-    ctx.strokeStyle = "rgba(245,216,163,.7)"; ctx.lineWidth = 1; ctx.stroke();
-    ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    ctx.fillStyle = "#f8e8c6"; ctx.fillText(label, x, labelY - 1);
-  }
-  ctx.restore();
+function isoHouse(c,x,y,s,roof="#b96f45"){
+ c.fillStyle="rgba(12,20,17,.28)";c.beginPath();c.ellipse(x,y+s*.6,s*.95,s*.4,0,0,Math.PI*2);c.fill();c.fillStyle="#c7b58e";c.beginPath();c.moveTo(x-s*.7,y);c.lineTo(x,y-s*.5);c.lineTo(x+s*.7,y);c.lineTo(x,y+s*.7);c.closePath();c.fill();c.fillStyle="#9b886a";c.beginPath();c.moveTo(x-s*.7,y);c.lineTo(x,y+s*.7);c.lineTo(x,y+s*1.1);c.lineTo(x-s*.7,y+s*.5);c.closePath();c.fill();c.fillStyle=roof;c.beginPath();c.moveTo(x-s*.82,y);c.lineTo(x,y-s*.8);c.lineTo(x+s*.82,y);c.lineTo(x,y+s*.35);c.closePath();c.fill();c.fillStyle="#513b2d";c.fillRect(x-s*.1,y+s*.35,s*.2,s*.48);
+}
+function isoKeep(c,x,y,s){c.fillStyle="#c9b995";c.fillRect(x-s*.45,y-s*.7,s*.9,s*1.5);c.fillStyle="#a14f39";c.beginPath();c.moveTo(x-s*.58,y-s*.7);c.lineTo(x,y-s*1.5);c.lineTo(x+s*.58,y-s*.7);c.fill();c.fillStyle="#514b3b";c.fillRect(x-s*.09,y-s*.35,s*.18,s*.3);}
+function namesRoof(k){return k%3===0?"#a85f43":k%3===1?"#c77c4d":"#8f6246";}
+export function renderCivilization(ctx,w,time=0){
+ const civ=w.civilization;if(!civ?.settlements?.length)return;const sx=ctx.canvas.width/CONFIG.width,sy=ctx.canvas.height/CONFIG.height;ctx.save();ctx.lineCap="round";
+ if(civ.settlements.length>1){ctx.beginPath();civ.settlements.forEach((s,i)=>{const x=(s.x+.5)*sx,y=(s.y+.5)*sy;i?ctx.lineTo(x,y):ctx.moveTo(x,y);});ctx.strokeStyle="#9c8058";ctx.lineWidth=Math.max(5,sx*.8);ctx.stroke();ctx.strokeStyle="#e0c18a";ctx.lineWidth=Math.max(2,sx*.3);ctx.stroke();}
+ for(const s of civ.settlements){const x=(s.x+.5)*sx,y=(s.y+.5)*sy,z=Math.max(2.2,Math.min(4.4,1.7+Math.sqrt(s.population)*.14)),rx=z*12,hx=rx*1.65,hy=rx*.88;
+ const glow=ctx.createRadialGradient(x,y,2,x,y,rx*2);glow.addColorStop(0,"rgba(246,214,160,.2)");glow.addColorStop(1,"rgba(246,214,160,0)");ctx.fillStyle=glow;ctx.beginPath();ctx.arc(x,y,rx*2,0,Math.PI*2);ctx.fill();
+ ctx.strokeStyle="#766b56";ctx.lineWidth=Math.max(3,z*1.2);ctx.beginPath();ctx.moveTo(x-hx,y);ctx.lineTo(x,y-hy);ctx.lineTo(x+hx,y);ctx.lineTo(x+hx*.4,y+hy*.8);ctx.moveTo(x-hx,y);ctx.lineTo(x-hx*.4,y+hy*.8);ctx.stroke();
+ ctx.strokeStyle="#d0bd96";ctx.lineWidth=Math.max(1.5,z*.45);ctx.beginPath();ctx.moveTo(x-hx,y-2);ctx.lineTo(x,y-hy-2);ctx.lineTo(x+hx,y-2);ctx.stroke();
+ for(const [tx,ty] of [[x-hx,y],[x,y-hy],[x+hx,y],[x-hx*.4,y+hy*.8],[x+hx*.4,y+hy*.8]]){ctx.fillStyle="#b7a27d";ctx.fillRect(tx-z*1.4,ty-z*2,z*2.8,z*3);ctx.fillStyle="#a14f39";ctx.beginPath();ctx.moveTo(tx-z*1.7,ty-z*2);ctx.lineTo(tx,ty-z*4.2);ctx.lineTo(tx+z*1.7,ty-z*2);ctx.fill();}
+ isoKeep(ctx,x,y,z*2.2);ctx.fillStyle="#d1b27c";ctx.beginPath();ctx.moveTo(x-z*5,y);ctx.lineTo(x,y-z*2.5);ctx.lineTo(x+z*5,y);ctx.lineTo(x,y+z*2.5);ctx.fill();
+ for(let k=0;k<10;k++){const col=k%4,row=Math.floor(k/4),xx=x+(col-1.5)*z*4+(row%2)*z,yy=y+(row-1)*z*4+(col%2)*z*.8;if(Math.abs(xx-x)<hx*.8&&Math.abs(yy-y)<hy*.8)isoHouse(ctx,xx,yy,z,namesRoof(k));}
+ for(let f=0;f<3;f++){const fx=x+hx*.8,fy=y+hy*.35+f*z*2;ctx.fillStyle="#b79d5b";ctx.fillRect(fx,fy,z*3,z*1.5);ctx.strokeStyle="#667044";for(let r=0;r<3;r++){ctx.beginPath();ctx.moveTo(fx,fy+r*z*.5);ctx.lineTo(fx+z*3,fy+r*z*.5);ctx.stroke();}}
+ const mx=x-hx*.85,my=y+hy*.5;ctx.strokeStyle="#e4d4b0";ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(mx,my-z*3.5);ctx.lineTo(mx,my+z*3.5);ctx.moveTo(mx-z*2.5,my);ctx.lineTo(mx+z*2.5,my);ctx.moveTo(mx-z*1.8,my-z*1.8);ctx.lineTo(mx+z*1.8,my+z*1.8);ctx.moveTo(mx-z*1.8,my+z*1.8);ctx.lineTo(mx+z*1.8,my-z*1.8);ctx.stroke();
+ for(let n=0;n<Math.min(8,Math.max(4,Math.ceil(s.population/50)));n++){const a=n*2.4+s.id,px=x+Math.cos(a+time*.0004)*z*5,py=y+Math.sin(a+time*.00035)*z*2.5;ctx.fillStyle="#30271f";ctx.beginPath();ctx.arc(px,py,Math.max(1.2,z*.3),0,Math.PI*2);ctx.fill();ctx.fillStyle=n%2?"#b56f50":"#e5c98d";ctx.fillRect(px-z*.18,py+1,z*.36,z*.8);}
+ const label=s.name+" · "+s.population;ctx.font="bold 11px system-ui";const lw=ctx.measureText(label).width+14,ly=y-hy-z*5;ctx.fillStyle="rgba(5,17,19,.9)";ctx.beginPath();ctx.roundRect(x-lw/2,ly-10,lw,18,5);ctx.fill();ctx.strokeStyle="#e7c994";ctx.stroke();ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillStyle="#fff0cf";ctx.fillText(label,x,ly-1);
+ }ctx.restore();
 }
 
 export function renderHistory(ctx, history) {
