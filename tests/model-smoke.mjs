@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   createWorld, stepYear, getStats, triggerEvent, saveWorld, loadWorld
 } from "../src/world.js";
+import { runPairedExperiment } from "../src/experiments.js";
 
 const first = createWorld(1234);
 const second = createWorld(1234);
@@ -53,4 +54,19 @@ assert.equal(migrated.soilNutrients.length, first.plants.length);
 assert.equal(migrated.detritus.length, first.plants.length);
 assert.ok(getStats(migrated).nutrients > 0);
 
-console.log("ATLAS v0.3 model tests passed", { baseline, after });
+
+// Paired experiments use identical initial worlds and are reproducible.
+const experimentA = runPairedExperiment({ seed: 9876, years: 8, treatment: "fertilize" });
+const experimentB = runPairedExperiment({ seed: 9876, years: 8, treatment: "fertilize" });
+assert.equal(experimentA.series.length, 9, "one initial point plus each simulated year");
+assert.deepEqual(experimentA, experimentB, "same seed and treatment reproduce the same experiment");
+assert.ok(experimentA.series[0].treated.nutrients > experimentA.series[0].baseline.nutrients,
+  "treatment is applied only to the treatment arm at the start");
+for (const key of ["plants", "grazers", "predators", "water", "nutrients", "detritus"]) {
+  assert.ok(Number.isFinite(experimentA.comparison[key].difference), key + " comparison is finite");
+}
+assert.throws(() => runPairedExperiment({ treatment: "unknown" }), RangeError);
+assert.equal(runPairedExperiment({ years: 0 }).years, 1, "duration is bounded to at least one year");
+assert.equal(runPairedExperiment({ years: 500 }).years, 100, "duration is bounded to 100 years");
+
+console.log("ATLAS v0.4 model and paired-experiment tests passed", { baseline, after });

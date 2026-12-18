@@ -1,4 +1,5 @@
 import { getStats, seasonName } from "./world.js";
+import { runPairedExperiment } from "./experiments.js";
 import { renderWorld, renderHistory } from "./render.js";
 
 const $ = id => document.getElementById(id);
@@ -70,6 +71,46 @@ export function createUI(getWorld, actions) {
     button.addEventListener("click", () => { actions.event(button.dataset.event); draw(); });
   });
   $("clear-log").addEventListener("click", () => { actions.clearLog(); draw(); });
+
+
+  $("run-experiment").addEventListener("click", () => {
+    const world = getWorld();
+    const result = runPairedExperiment({
+      seed: world.seed, years: Number($("experiment-years").value),
+      treatment: $("experiment-treatment").value, params: { ...world.params }
+    });
+    renderExperiment(result);
+  });
+
+  function renderExperiment(result) {
+    const output = $("experiment-results");
+    output.replaceChildren();
+    const intro = document.createElement("p");
+    intro.className = "experiment-summary";
+    intro.textContent = result.treatmentLabel + " vs baseline · " + result.years
+      + " simulated years · seed " + result.seed
+      + ". Both runs began from the same generated world and environmental settings.";
+    output.append(intro);
+    const table = document.createElement("table");
+    table.className = "comparison-table";
+    const thead = document.createElement("thead"), heading = document.createElement("tr");
+    ["Measure","Baseline","Treatment","Difference"].forEach(label => {
+      const th = document.createElement("th"); th.textContent = label; heading.append(th);
+    });
+    thead.append(heading); table.append(thead);
+    const tbody = document.createElement("tbody");
+    const names = {plants:"Plant biomass",grazers:"Grazers",predators:"Predators",water:"Surface water",nutrients:"Soil nutrients",detritus:"Detritus"};
+    for (const [key,label] of Object.entries(names)) {
+      const v = result.comparison[key], tr = document.createElement("tr");
+      const cells = [label,v.baseline.toFixed(4),v.treated.toFixed(4),v.difference.toFixed(4)+(v.percent===null?"":" ("+(v.percent>0?"+":"")+v.percent.toFixed(1)+"%)")];
+      cells.forEach(value => { const td = document.createElement("td"); td.textContent = value; tr.append(td); });
+      tbody.append(tr);
+    }
+    table.append(tbody); output.append(table);
+    const note = document.createElement("p"); note.className = "micro-note";
+    note.textContent = "Difference = treatment minus baseline. Percentage is relative to the baseline endpoint. These are model indices, not measured ecological quantities; one seed is one replicate, not proof of a general effect.";
+    output.append(note);
+  }
 
   const dialog = $("about-dialog");
   $("help-button").addEventListener("click", () => dialog.showModal());
