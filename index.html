@@ -13,7 +13,7 @@
   <div class="app-shell">
     <header class="topbar">
       <a class="brand" href="./" aria-label="ATLAS home"><span class="brand-mark">A</span><span><b>ATLAS</b><small>LIVING WORLD LAB</small></span></a>
-      <div class="top-meta"><span class="live-dot"></span><span id="run-state">SIMULATION PAUSED</span><span class="version">v0.6.0</span></div>
+      <div class="top-meta"><span class="live-dot"></span><span id="run-state">SIMULATION PAUSED</span><span class="version">v0.7.0</span></div>
       <button id="help-button" class="icon-button" aria-label="About ATLAS">?</button>
     </header>
     <main>
@@ -38,14 +38,16 @@
       <section class="lower-grid"><section class="panel chart-panel"><div class="panel-heading"><div><span class="eyebrow">LONGITUDINAL RECORD</span><h2>Population history</h2></div><span class="chart-unit">INDEX / YEAR</span></div><canvas id="history-canvas" width="900" height="250" aria-label="Population history chart"></canvas><div class="chart-legend"><span class="plant-key">Plant biomass</span><span class="grazer-key">Grazers</span><span class="predator-key">Predators</span></div></section>
       <section class="panel log-panel"><div class="panel-heading"><div><span class="eyebrow">OBSERVATION LOG</span><h2>World events</h2></div><button id="clear-log" class="text-button">Clear</button></div><ol id="event-log" class="event-log"><li><span class="event-year">Y0001</span><span>World initialized. Baseline conditions established.</span></li></ol></section></section>
       <section class="panel lab-panel">
-        <div class="panel-heading"><div><span class="eyebrow">CONTROLLED STUDY / 001</span><h2>Paired experiment lab</h2></div><span class="live-pill">SAME SEED</span></div>
-        <p class="lab-intro">Run two copies of the same starting world. One remains untouched as the baseline; the other receives one intervention. Both advance for the same number of years. Your live world is not changed.</p>
+        <div class="panel-heading"><div><span class="eyebrow">CONTROLLED STUDY / 001</span><h2>Paired experiment lab</h2></div><span class="live-pill">MULTI-SEED</span></div>
+        <p class="lab-intro">Run matched baseline and treatment worlds from the same seed. The replicated study repeats that paired comparison across independent starting worlds, helping separate a consistent treatment effect from variation between random landscapes. Your live world is never changed.</p>
         <div class="lab-controls">
           <label>Intervention<select id="experiment-treatment"><option value="fertilize">Nutrient pulse</option><option value="runoff">Nutrient runoff</option><option value="drought">Drought</option><option value="rain">Rainstorm</option><option value="cold">Cold snap</option><option value="fire">Wildfire</option></select></label>
           <label>Duration<select id="experiment-years"><option value="5">5 years</option><option value="10" selected>10 years</option><option value="20">20 years</option><option value="30">30 years</option><option value="50">50 years</option></select></label>
-          <button id="run-experiment" class="primary-button">▶ Run paired test</button>
+          <label>Independent seeds<select id="experiment-replicates"><option value="5">5 replicates</option><option value="10" selected>10 replicates</option><option value="20">20 replicates</option></select></label>
+          <button id="run-experiment" class="secondary-button">Run single paired test</button>
+          <button id="run-replicated-experiment" class="primary-button">Run replicated study</button>
         </div>
-        <div id="experiment-results" aria-live="polite"><p class="micro-note">Results will appear here. The test uses the current world's seed and environmental settings.</p></div>
+        <div id="experiment-results" aria-live="polite"><p class="micro-note">Single-pair results will appear here.</p></div><div id="replication-results" aria-live="polite"><p class="micro-note">Replicated-study averages and uncertainty intervals will appear here.</p></div>
       </section>
     </main>
     <footer><span>ATLAS / OPEN EXPERIMENTAL SIMULATOR</span><span>MODEL: SPATIAL RESOURCE + TROPHIC DYNAMICS</span><span>NOT A CLIMATE FORECAST</span></footer>

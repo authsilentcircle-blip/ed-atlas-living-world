@@ -1,5 +1,5 @@
 import { getStats, seasonName } from "./world.js";
-import { runPairedExperiment } from "./experiments.js";
+import { runPairedExperiment, runReplicatedExperiment } from "./experiments.js";
 import { renderWorld, renderHistory, renderWildlife } from "./render.js";
 
 const $ = id => document.getElementById(id);
@@ -97,6 +97,103 @@ export function createUI(getWorld, actions) {
     });
     renderExperiment(result);
   });
+
+
+  $("run-replicated-experiment").addEventListener("click", async () => {
+    const button = $("run-replicated-experiment");
+    const output = $("replication-results");
+    const progress = document.createElement("p");
+    progress.className = "experiment-summary";
+    progress.textContent = "Preparing independent starting worlds…";
+    output.replaceChildren(progress);
+    const originalLabel = button.textContent;
+    button.disabled = true;
+    button.textContent = "Running study…";
+    try {
+      const world = getWorld();
+      const result = await runReplicatedExperiment({
+        seed: world.seed,
+        years: Number($("experiment-years").value),
+        treatment: $("experiment-treatment").value,
+        replicates: Number($("experiment-replicates").value),
+        params: { ...world.params },
+        onProgress(completed, total) {
+          progress.textContent = "Completed " + completed + " of " + total
+            + " paired replicates. Each replicate has its own matched baseline.";
+        }
+      });
+      renderReplicatedExperiment(result);
+    } catch (error) {
+      progress.textContent = "Study failed: " + (error?.message || "unknown error");
+    } finally {
+      button.disabled = false;
+      button.textContent = originalLabel;
+    }
+  });
+
+  function renderReplicatedExperiment(result) {
+    const output = $("replication-results");
+    output.replaceChildren();
+    const intro = document.createElement("p");
+    intro.className = "experiment-summary";
+    intro.textContent = result.treatmentLabel + " · " + result.years
+      + " years · " + result.replicates + " independent seeds"
+      + " · base seed " + result.seed
+      + ". Each treated run was compared with a baseline from the same starting seed.";
+    output.append(intro);
+
+    const wrap = document.createElement("div");
+    wrap.className = "replication-table-wrap";
+    const table = document.createElement("table");
+    table.className = "comparison-table replication-table";
+    const thead = document.createElement("thead");
+    const heading = document.createElement("tr");
+    ["Measure", "Baseline avg", "Treatment avg", "Mean effect", "Approx. 95% CI"]
+      .forEach(label => {
+        const th = document.createElement("th");
+        th.textContent = label;
+        heading.append(th);
+      });
+    thead.append(heading);
+    table.append(thead);
+
+    const names = {
+      plants:"Plant biomass", grazers:"Grazers", predators:"Predators",
+      water:"Surface water", nutrients:"Soil nutrients", detritus:"Detritus"
+    };
+    const tbody = document.createElement("tbody");
+    for (const [key, label] of Object.entries(names)) {
+      const value = result.summary[key];
+      const tr = document.createElement("tr");
+      const effect = value.meanDifference.toFixed(4)
+        + (value.percent === null ? "" : " (" + (value.percent > 0 ? "+" : "")
+          + value.percent.toFixed(1) + "%)");
+      const cells = [
+        label, value.baselineMean.toFixed(4), value.treatedMean.toFixed(4),
+        effect, "[" + value.ciLow.toFixed(4) + ", " + value.ciHigh.toFixed(4) + "]"
+      ];
+      cells.forEach((entry, index) => {
+        const td = document.createElement("td");
+        td.textContent = entry;
+        if (index === 3) td.className = value.ciLow <= 0 && value.ciHigh >= 0
+          ? "effect-uncertain" : "effect-directional";
+        tr.append(td);
+      });
+      tbody.append(tr);
+    }
+    table.append(tbody);
+    wrap.append(table);
+    output.append(wrap);
+
+    const note = document.createElement("p");
+    note.className = "micro-note";
+    note.textContent = "Mean effect = average of within-seed treatment-minus-baseline differences. "
+      + "The approximate 95% t interval describes variation across these seeded model worlds "
+      + "and assumes paired differences are roughly normally distributed. An interval spanning "
+      + "zero means this set of runs does not give a clear direction. These are model indices, "
+      + "not measurements or real-world ecological confidence intervals.";
+    output.append(note);
+  }
 
   function renderExperiment(result) {
     const output = $("experiment-results");

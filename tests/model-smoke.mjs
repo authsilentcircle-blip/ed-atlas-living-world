@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {
   createWorld, stepYear, getStats, triggerEvent, saveWorld, loadWorld
 } from "../src/world.js";
-import { runPairedExperiment } from "../src/experiments.js";
+import { runPairedExperiment, runReplicatedExperiment } from "../src/experiments.js";
 
 const first = createWorld(1234);
 const second = createWorld(1234);
@@ -69,4 +69,46 @@ assert.throws(() => runPairedExperiment({ treatment: "unknown" }), RangeError);
 assert.equal(runPairedExperiment({ years: 0 }).years, 1, "duration is bounded to at least one year");
 assert.equal(runPairedExperiment({ years: 500 }).years, 100, "duration is bounded to 100 years");
 
-console.log("ATLAS v0.4 model and paired-experiment tests passed", { baseline, after });
+
+
+
+// Multi-seed paired studies use independent reproducible seeds and summarize
+// within-seed treatment effects rather than comparing unrelated world means.
+const progress = [];
+const replicatedA = await runReplicatedExperiment({
+  seed: 2468, years: 2, treatment: "fertilize", replicates: 5,
+  onProgress(done, total) { progress.push([done, total]); }
+});
+const replicatedB = await runReplicatedExperiment({
+  seed: 2468, years: 2, treatment: "fertilize", replicates: 5
+});
+assert.deepEqual(replicatedA, replicatedB,
+  "multi-seed study is exactly reproducible from the same base seed and settings");
+assert.equal(replicatedA.results.length, 5);
+assert.equal(new Set(replicatedA.results.map(result => result.seed)).size, 5,
+  "each replicate uses a distinct deterministic seed");
+assert.deepEqual(progress, [[1,5],[2,5],[3,5],[4,5],[5,5]],
+  "progress callback is invoked once per completed replicate");
+for (const key of ["plants","grazers","predators","water","nutrients","detritus"]) {
+  const summary = replicatedA.summary[key];
+  for (const value of ["baselineMean","treatedMean","meanDifference","medianDifference",
+    "sdDifference","ciLow","ciHigh"]) {
+    assert.ok(Number.isFinite(summary[value]), key + " " + value + " is finite");
+  }
+  assert.ok(summary.sdDifference >= 0);
+  assert.ok(summary.ciLow <= summary.meanDifference && summary.meanDifference <= summary.ciHigh,
+    key + " interval contains its estimated mean effect");
+  assert.ok(summary.ciLow <= summary.ciHigh);
+}
+await assert.rejects(
+  runReplicatedExperiment({ treatment: "unknown", replicates: 3 }),
+  RangeError,
+  "unknown replicated treatment is rejected"
+);
+const boundedReplicates = await runReplicatedExperiment({
+  seed: 9, years: 1, treatment: "rain", replicates: 2
+});
+assert.equal(boundedReplicates.replicates, 3,
+  "replicate count is bounded to a minimum of three");
+
+console.log("ATLAS model, paired-experiment and multi-seed replication tests passed", { baseline, after, replicates: replicatedA.replicates });

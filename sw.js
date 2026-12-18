@@ -1,4 +1,4 @@
-const CACHE="atlas-v060";
+const CACHE="atlas-v070";
 const ASSETS=["./","./index.html","./styles.css","./manifest.webmanifest","./src/main.js","./src/world.js","./src/experiments.js","./src/render.js","./src/ui.js"];
 self.addEventListener("install",event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS))));
 self.addEventListener("activate",event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key!==CACHE).map(key=>caches.delete(key))))));
