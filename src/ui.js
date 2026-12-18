@@ -123,7 +123,7 @@ export function createUI(getWorld, actions) {
     const detail = payload?.error?.message || "Google did not provide an error description.";
     if (status === 400) return new Error("Google rejected the request (400). " + detail);
     if (status === 401 || status === 403) return new Error("API key rejected or API access blocked (" + status + "). Check key validity, enable the Generative Language API, and allow this API in key restrictions. " + detail);
-    if (status === 404) return new Error("No accessible Gemini model was found (404). " + detail);
+    if (status === 404) return new Error("Gemini 3.5 Flash-Lite was not found for this API key (404). Requested endpoint: v1beta/models/gemini-3.5-flash-lite:generateContent. " + detail);
     if (status === 429) return new Error("Gemini rate limit or free quota reached (429). Wait for quota to reset. " + detail);
     return new Error("Gemini request failed (HTTP " + status + "). " + detail);
   }
@@ -178,7 +178,7 @@ export function createUI(getWorld, actions) {
     storeGeminiKey(key);
     testKeyButton.disabled = true;
     testKeyButton.textContent = "Testing…";
-    setKeyStatus("Checking which Gemini models this key can access…");
+    setKeyStatus("ATLAS v1.1.4 · Testing models/gemini-3.5-flash-lite directly…");
     try {
       const reply = await geminiGenerate(key, "Reply with exactly: ATLAS CONNECTED", 24);
       setKeyStatus("Connection successful. Your key can use Gemini. Test reply: " + reply.slice(0, 90));
