@@ -69,7 +69,7 @@ assert.throws(() => runPairedExperiment({ treatment: "unknown" }), RangeError);
 assert.equal(runPairedExperiment({ years: 0 }).years, 1, "duration is bounded to at least one year");
 assert.equal(runPairedExperiment({ years: 500 }).years, 100, "duration is bounded to 100 years");
 
-console.log("ATLAS v0.4 model and paired-experiment tests passed", { baseline, after });
+
 
 
 // Multi-seed paired studies use independent reproducible seeds and summarize
@@ -110,3 +110,5 @@ const boundedReplicates = await runReplicatedExperiment({
 });
 assert.equal(boundedReplicates.replicates, 3,
   "replicate count is bounded to a minimum of three");
+
+console.log("ATLAS model, paired-experiment and multi-seed replication tests passed", { baseline, after, replicates: replicatedA.replicates });
