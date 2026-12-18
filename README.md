@@ -1,12 +1,12 @@
 # ATLAS — Living World Lab
 
-Version 1.0.0 · Static mobile-first browser application · No runtime dependencies · Optional Gemini API key.
+Version 1.0.1 · Static mobile-first browser application · No runtime dependencies · Optional Gemini API key.
 
 ATLAS is an experimental spatial ecosystem and civilization simulator. Its Earth-like baseline runs automatically; optional disasters and experiments let you explore how the living planet responds.
 
 ## v1.0: Earth-like world, visible villages and 2.5D terrain
 
-New worlds begin with a temperate, fertile, well-watered ecological baseline. Hydrology, soil fertility and vegetation evolve automatically; players can trigger drought, rain, wildfire, cold and nutrient events without needing to manage water supplies. The map now uses terrain hill-shading, river paths, stronger settlement markers, visible moving people and readable village labels. The Gemini panel now has explicit save, show/hide, test-connection and clear-key controls. A manual climate-slider panel has been removed.
+New worlds begin with a temperate, fertile, well-watered ecological baseline. Hydrology, soil fertility and vegetation evolve automatically; players can trigger drought, rain, wildfire, cold and nutrient events without needing to manage water supplies. The map now uses terrain hill-shading, river paths, stronger settlement markers, visible moving people and readable village labels. The Gemini panel now has explicit save, show/hide, test-connection and clear-key controls. Its AI adviser receives a compact chronicle of remembered decisions, disasters, discoveries, settlements and population history; the full archive persists in the world save. A manual climate-slider panel has been removed.
 
 The app continues to use native JavaScript ES modules and Canvas rendering. This keeps GitHub Pages hosting, offline caching and mobile loading simple; adding React plus a bundling pipeline would increase complexity without fixing the actual module-loading problem.
 
