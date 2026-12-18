@@ -123,3 +123,18 @@ assert.equal(boundedReplicates.replicates, 3,
   "replicate count is bounded to a minimum of three");
 
 console.log("ATLAS model, paired-experiment and multi-seed replication tests passed", { baseline, after, replicates: replicatedA.replicates });
+
+const apocalypse=createWorld(777);
+apocalypse.year=2999;apocalypse.season=3;
+stepYear(apocalypse);
+assert.equal(apocalypse.year,3000,"world calendar reaches the year 3000");
+assert.ok(apocalypse.apocalypse?.active,"Great Flood begins at year 3000");
+assert.ok(apocalypse.civilization.memory.length>0,"civilization memory records the catastrophe");
+for(let i=0;i<12;i++)stepYear(apocalypse);
+assert.equal(apocalypse.year,3000,"calendar never advances beyond 3000");
+assert.ok(apocalypse.apocalypse.turns>0,"post-end survival continues in turns");
+assert.ok(Number.isFinite(apocalypse.civilization.population),"survivor population remains finite");
+const postSave=saveWorld(apocalypse);
+const postLoad=loadWorld();
+assert.ok(postLoad.apocalypse?.active,"apocalypse state survives save and reload");
+assert.ok(postLoad.civilization.memory.length>0,"leader memory survives save and reload");
