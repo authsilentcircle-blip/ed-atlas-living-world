@@ -1,8 +1,12 @@
 # ATLAS — Living World Lab
 
-Version 0.4.0 · Static mobile-first browser application · No runtime dependencies or API keys.
+Version 0.5.0 · Static mobile-first browser application · No runtime dependencies or API keys.
 
 ATLAS is an experimental spatial ecosystem simulator. Change rainfall, temperature or soil productivity, run the world, and compare population and nutrient trajectories.
+
+## v0.5: illustrated world renderer
+
+The surface scan now smoothly interpolates the simulation grid into a higher-resolution terrain image, with shaded elevation, shallow-water gradients, subtle contour lines, water highlights, clustered tree canopies, grass detail and small animal silhouettes. This is a presentation layer only: ecological calculations still run on the original spatial grid, so visual smoothing does not add scientific resolution.
 
 ## v0.4: reproducible paired experiment lab
 
@@ -57,7 +61,7 @@ Host this folder on any static web host (GitHub Pages works). Opening index.html
 
 - `src/world.js` — state, seeded initialization, update rules, nutrient pools, interventions and persistence.
 - `src/experiments.js` — reproducible paired experiment runner.
-- `src/render.js` — canvas rendering and time-series plot.
+- `src/render.js` — illustrated canvas rendering and time-series plot.
 - `src/ui.js` — DOM bindings and controls.
 - `src/main.js` — lifecycle and animation loop.
 - `sw.js` — static asset cache.
