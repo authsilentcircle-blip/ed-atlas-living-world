@@ -146,3 +146,9 @@ assert.equal(JSON.parse(stored).version,6,"new saves use v1.0 persistence format
 const postLoad=loadWorld();
 assert.ok(postLoad.apocalypse?.active,"apocalypse state survives save and reload");
 assert.ok(postLoad.civilization.memory.length>0,"leader memory survives save and reload");
+
+// A healthy starting habitat should sustain humans without manual irrigation controls.
+const habitat = createWorld(5512);
+for(let i=0;i<80;i++) stepYear(habitat);
+assert.ok(habitat.civilization.population>0,"human communities survive the first 20 years in the default healthy habitat");
+assert.ok(habitat.civilization.memory.length>=20,"the autonomous leader records yearly decisions");
