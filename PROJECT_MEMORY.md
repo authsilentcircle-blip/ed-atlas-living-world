@@ -53,7 +53,8 @@ ATLAS is a free, mobile-first living-world and civilization simulator hosted on 
 - v1.0.2: Android rendering/performance hotfix.
 - v1.1.0: immortal AI concept, automatic Gemini attempts every four simulated years, memory carried into year-1 rebirth, model discovery/error handling.
 - v1.1.1: fixed Gemini model resource path and API-key header handling; added durable project memory.
-- v1.1.2: merged PR #14; prioritize Gemini 3.5 Flash-Lite, remove retired Gemini 2.x fallbacks, remove unsupported sampling config, bump visible/package version and PWA cache.
+- v1.1.2: merged PR #14; prioritized Gemini 3.5 Flash-Lite, removed retired Gemini 2.x fallbacks, removed unsupported sampling config.
+- v1.1.3 (current fix): bypass model-list discovery entirely and call models/gemini-3.5-flash-lite directly; bump app version and service-worker cache to force stale mobile clients to refresh.
 
 ## Gemini behavior and security
 - Gemini is optional; built-in deterministic leader remains active if no key is supplied or Gemini fails.
@@ -74,10 +75,9 @@ ATLAS is a free, mobile-first living-world and civilization simulator hosted on 
 - Humans are aggregate population and visual settlement groups, not individually tracked people/families/jobs.
 
 ## Current state — 2026-12-18
-- PR #14 (ATLAS 1.1.2 — Prefer Gemini 3.5 Flash-Lite) merged successfully into main.
-- Merge commit: 2ac54d12705faff6b7e1845ece7dfdf9df98bef3.
-- GitHub Actions deployment run: 50356520120, triggered by push to main, currently queued at last check. Do not claim live until this run completes successfully.
-- PR workflow run 50356335636 completed successfully, but user does not want test gating; deployment is independent.
-- After deployment: user should reopen/reload the site on Android; re-enter API key if sessionStorage was cleared; tap Test connection. If it still fails, ask for exact error text only, never the key.
-- Current reported issue addressed: 404 from retired gemini-2.5-flash. User must retest the new model on-device.
-- Next: verify deployment run 50356520120, then continue improving ATLAS proactively. Keep this file current with each meaningful change.
+- PR #14 / ATLAS v1.1.2 merged into main as commit 2ac54d12705faff6b7e1845ece7dfdf9df98bef3. PR workflow passed; initial push deployment was cancelled by a newer main-branch run.
+- User still received an error naming models/gemini-2.5-flash after v1.1.2. Source inspection showed the app still performed a model-list discovery request before generation; this path could continue returning a stale catalog or the old model through a stale client.
+- v1.1.3 fix committed directly to main: remove model-list discovery and call models/gemini-3.5-flash-lite directly; bump index/package version and service-worker cache to atlas-v113 to force refresh.
+- Deployment for v1.1.3 must be checked. Do not claim live until GitHub Pages workflow succeeds.
+- After deployment user should fully close old ATLAS tab and reopen the live URL; enter key again if needed and test. If 404 persists, capture exact new error; never request the key.
+- Next: verify v1.1.3 deployment, then continue proactive ATLAS development.
