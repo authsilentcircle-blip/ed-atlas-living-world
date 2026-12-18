@@ -53,7 +53,7 @@ export function applyLeaderDirective(world,d){
 export function leaderContext(world){
  const c=world.civilization;return {year:world.year,season:["Spring","Summer","Autumn","Winter"][world.season],ecology:{plants:+(world.plants.reduce((a,b)=>a+b,0)/world.plants.length).toFixed(3),water:+(world.water.reduce((a,b)=>a+b,0)/world.water.length).toFixed(3),temperature:world.params.temperature,rainfall:world.params.rainfall},civilization:{population:c.population,settlements:c.settlements.length,technology:c.technology},settlements:c.settlements.map(s=>({name:s.name,population:s.population,food:Math.round(s.food),culture:s.culture})),discoveries:c.discoveries.map(d=>d.name),policy:c.leader.policy};}
 
-const remember=(c,entry)=>{c.memory=c.memory||[];c.memory.push({...entry,at:Date.now()});if(c.memory.length>2000)c.memory.splice(0,c.memory.length-2000);};
+const remember=(c,entry)=>{c.memory=c.memory||[];c.memory.push({...entry,sequence:c.memory.length+1});if(c.memory.length>2000)c.memory.splice(0,c.memory.length-2000);};
 export function autonomousLeader(world){
  const c=world.civilization;if(!c||!c.settlements.length)return;
  const totalFood=c.settlements.reduce((n,s)=>n+s.food,0),pop=c.population;
