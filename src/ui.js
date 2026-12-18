@@ -57,9 +57,6 @@ export function createUI(getWorld, actions) {
     $("run-state").textContent = world.running ? "SIMULATION RUNNING" : "SIMULATION PAUSED";
     $("world-status").textContent = stats.pressure < .18 ? "WORLD STABLE"
       : stats.pressure < .42 ? "ECOLOGICAL PRESSURE" : "HIGH STRESS";
-    $("rain-output").textContent = world.params.rainfall + "%";
-    $("temperature-output").textContent = world.params.temperature + "°C";
-    $("fertility-output").textContent = world.params.fertility + "%";
 
     const log = $("event-log");
     log.replaceChildren();
@@ -86,60 +83,127 @@ export function createUI(getWorld, actions) {
     actions.save(); toast("World saved on this device.");
   });
   $("speed-select").addEventListener("change", event => actions.setSpeed(Number(event.target.value)));
-  $("rain-slider").addEventListener("input", event => {
-    actions.setParam("rainfall", Number(event.target.value)); draw();
-  });
-  $("temperature-slider").addEventListener("input", event => {
-    actions.setParam("temperature", Number(event.target.value)); draw();
-  });
-  $("fertility-slider").addEventListener("input", event => {
-    actions.setParam("fertility", Number(event.target.value)); draw();
-  });
   document.querySelectorAll("[data-event]").forEach(button => {
     button.addEventListener("click", () => { actions.event(button.dataset.event); draw(); });
   });
   $("clear-log").addEventListener("click", () => { actions.clearLog(); draw(); });
 
   const keyInput = $("gemini-key");
-  $("save-gemini-key").addEventListener("click", () => {
-    const key = keyInput.value.trim();
-    if (!key) { toast("Paste your Gemini API key first."); return; }
-    sessionStorage.setItem("atlas-gemini-key", key);
-    keyInput.value = "";
-    $("gemini-status").textContent = "Key saved in this browser tab session only.";
-    toast("Gemini key saved for this session.");
-  });
-  $("ask-leader").addEventListener("click", async () => {
-    const key = sessionStorage.getItem("atlas-gemini-key");
-    const status = $("gemini-status"), button = $("ask-leader");
-    if (!key) { status.textContent = "Add your Gemini API key above. It is never saved in the repository."; return; }
-    button.disabled = true; button.textContent = "Leader is thinking…";
-    status.textContent = "Consulting the leader’s current world report…";
+  const geminiStatus = $("gemini-status");
+  const saveKeyButton = $("save-gemini-key");
+  const testKeyButton = $("test-gemini-key");
+  const askButton = $("ask-leader");
+  const setKeyStatus = message => { geminiStatus.textContent = message; };
+
+  function activeGeminiKey() {
+    const typed = keyInput.value.trim();
+    if (typed) return typed;
+    try { return sessionStorage.getItem("atlas-gemini-key") || ""; }
+    catch { return ""; }
+  }
+
+  function storeGeminiKey(key) {
     try {
-      const context = leaderContext(getWorld());
-      const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: "You are the leader of a small human civilization in a simulated ecosystem. Protect people, consider food, water, shelter, ecology and long-term development. Choose exactly one allowed action: plant_crops, build_housing, store_food, research, protect_forest, celebrate. Choose policy: balanced, food-first, growth, knowledge, conservation. Reply with ONLY valid JSON: {action,policy,mood,reason}. Keep reason under 160 characters. Do not claim real-world facts." }] },
-          contents: [{ role: "user", parts: [{ text: "Current civilization report: " + JSON.stringify(context) + ". Decide the single most useful next action." }] }],
-          generationConfig: { temperature: 0.7, responseMimeType: "application/json", maxOutputTokens: 220 }
-        })
-      });
-      const payload = await response.json();
-      if (!response.ok) throw new Error(payload?.error?.message || "Gemini request failed (" + response.status + ").");
-      const raw = payload?.candidates?.[0]?.content?.parts?.map(p => p.text || "").join("");
-      const directive = JSON.parse(raw);
-      if (!applyLeaderDirective(getWorld(), directive)) throw new Error("Leader returned an unsupported action. Try again.");
-      status.textContent = "Directive applied: " + directive.action + " · " + directive.reason;
-      draw();
+      sessionStorage.setItem("atlas-gemini-key", key);
+      keyInput.value = key;
+      setKeyStatus("Key is active in this tab. Test the connection before asking the leader.");
+      return true;
+    } catch {
+      setKeyStatus("This browser blocked session storage. Keep the key in the field and use Ask AI directly.");
+      return false;
+    }
+  }
+
+  async function geminiGenerate(key, prompt, maxOutputTokens = 160) {
+    const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+      body: JSON.stringify({
+        contents: [{ role: "user", parts: [{ text: prompt }] }],
+        generationConfig: { temperature: 0.35, maxOutputTokens }
+      })
+    });
+    const body = await response.text();
+    let payload = {};
+    try { payload = body ? JSON.parse(body) : {}; }
+    catch { throw new Error("Google returned a non-JSON response (HTTP " + response.status + "). Check API access and key restrictions."); }
+    if (!response.ok) {
+      const detail = payload?.error?.message || "Request failed";
+      throw new Error("Gemini HTTP " + response.status + ": " + detail);
+    }
+    const text = payload?.candidates?.[0]?.content?.parts?.map(part => part.text || "").join("").trim();
+    if (!text) throw new Error(payload?.promptFeedback?.blockReason || "Gemini returned no text. Try again.");
+    return text;
+  }
+
+  try {
+    const savedKey = sessionStorage.getItem("atlas-gemini-key");
+    if (savedKey) {
+      keyInput.value = savedKey;
+      setKeyStatus("Gemini key restored for this browser tab session.");
+    }
+  } catch {}
+
+  saveKeyButton.addEventListener("click", () => {
+    const key = keyInput.value.trim();
+    if (!key) { setKeyStatus("Paste the API key into the field first."); keyInput.focus(); return; }
+    if (storeGeminiKey(key)) toast("Gemini key is ready for this tab.");
+  });
+
+  $("toggle-gemini-key").addEventListener("click", event => {
+    const visible = keyInput.type === "text";
+    keyInput.type = visible ? "password" : "text";
+    event.currentTarget.textContent = visible ? "Show key" : "Hide key";
+  });
+
+  $("clear-gemini-key").addEventListener("click", () => {
+    try { sessionStorage.removeItem("atlas-gemini-key"); } catch {}
+    keyInput.value = "";
+    setKeyStatus("Gemini key cleared from this tab.");
+  });
+
+  testKeyButton.addEventListener("click", async () => {
+    const key = activeGeminiKey();
+    if (!key) { setKeyStatus("Paste your Gemini API key first."); keyInput.focus(); return; }
+    storeGeminiKey(key);
+    testKeyButton.disabled = true;
+    testKeyButton.textContent = "Testing…";
+    setKeyStatus("Testing Gemini 3.8 Flash connection…");
+    try {
+      const reply = await geminiGenerate(key, "Reply with exactly: ATLAS CONNECTED", 24);
+      setKeyStatus("Connection successful. Gemini replied: " + reply.slice(0, 90));
     } catch (error) {
-      status.textContent = "Leader connection issue: " + (error?.message || "unknown error");
+      setKeyStatus("Connection failed: " + (error?.message || "unknown error"));
     } finally {
-      button.disabled = false; button.textContent = "Ask AI leader";
+      testKeyButton.disabled = false;
+      testKeyButton.textContent = "Test connection";
     }
   });
 
+  askButton.addEventListener("click", async () => {
+    const key = activeGeminiKey();
+    if (!key) { setKeyStatus("Paste your Gemini API key first."); keyInput.focus(); return; }
+    storeGeminiKey(key);
+    askButton.disabled = true;
+    askButton.textContent = "Leader is thinking…";
+    setKeyStatus("Sending the leader a report about food, water, settlements and the current era…");
+    try {
+      const context = leaderContext(getWorld());
+      const prompt = "You are an AI adviser to a human civilization in the ATLAS world simulator. Consider this report: " + JSON.stringify(context) +
+        ". Choose exactly one action from plant_crops, build_housing, store_food, research, protect_forest, celebrate. Choose policy from balanced, food-first, growth, knowledge, conservation. Return ONLY JSON with keys action, policy, mood, reason. Keep reason under 160 characters.";
+      const raw = await geminiGenerate(key, prompt, 220);
+      const match = raw.match(/\{[\s\S]*\}/);
+      const directive = JSON.parse(match ? match[0] : raw);
+      if (!applyLeaderDirective(getWorld(), directive)) throw new Error("The AI reply did not contain a supported action. Try again.");
+      setKeyStatus("AI decision applied: " + directive.action + " — " + String(directive.reason || "").slice(0, 160));
+      draw();
+    } catch (error) {
+      setKeyStatus("AI leader error: " + (error?.message || "unknown error"));
+    } finally {
+      askButton.disabled = false;
+      askButton.textContent = "Ask AI leader";
+    }
+  });
 
   $("run-experiment").addEventListener("click", () => {
     const world = getWorld();
@@ -282,12 +346,7 @@ export function createUI(getWorld, actions) {
   $("close-help").addEventListener("click", () => dialog.close());
   $("close-help-bottom").addEventListener("click", () => dialog.close());
 
-  function syncControls() {
-    const params = getWorld().params;
-    $("rain-slider").value = params.rainfall;
-    $("temperature-slider").value = params.temperature;
-    $("fertility-slider").value = params.fertility;
-  }
+  function syncControls() { draw(); }
 
   function toast(message) {
     const previous = $("toast");
