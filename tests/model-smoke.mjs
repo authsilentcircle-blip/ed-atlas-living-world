@@ -14,14 +14,17 @@ assert.deepEqual(Array.from(first.plants), Array.from(second.plants),
 assert.deepEqual(Array.from(first.soilNutrients), Array.from(second.soilNutrients),
   "same seed reproduces initial nutrient stores");
 
-const baseline = getStats(first);\nassert.ok(first.civilization && first.civilization.settlements.length >= 1, "new worlds initialize human settlements");\nassert.ok(civilizationStats(first.civilization).population > 0, "initial human population exists");\nconst humanBefore = civilizationStats(first.civilization).population;
+const baseline = getStats(first);
+assert.ok(first.civilization && first.civilization.settlements.length >= 1, "new worlds initialize human settlements");
+assert.ok(civilizationStats(first.civilization).population > 0, "initial human population exists");
 for (let i = 0; i < 12; i++) stepYear(first);
 const after = getStats(first);
 assert.equal(first.year, 4, "12 seasonal steps advance three years from year 1");
 for (const key of ["plants", "grazers", "predators", "water", "nutrients", "detritus"]) {
   assert.ok(Number.isFinite(after[key]) && after[key] >= 0, key + " remains finite and nonnegative");
 }
-assert.ok(Number.isFinite(civilizationStats(first.civilization).population), "human population remains finite");\nassert.notEqual(after.nutrients, baseline.nutrients,
+assert.ok(Number.isFinite(civilizationStats(first.civilization).population), "human population remains finite");
+assert.notEqual(after.nutrients, baseline.nutrients,
   "soil nutrient pools change as uptake and decomposition occur");
 
 const beforePulse = getStats(first).nutrients;
@@ -56,7 +59,14 @@ assert.equal(migrated.detritus.length, first.plants.length);
 assert.ok(getStats(migrated).nutrients > 0);
 
 
-// AI leader actions are constrained to explicit in-game interventions.\nconst context = leaderContext(first);\nassert.equal(context.year, first.year);\nassert.equal(applyLeaderDirective(first, { action: "store_food", policy: "food-first", reason: "Prepare for winter." }), true);\nassert.equal(first.civilization.leader.policy, "food-first");\nassert.equal(applyLeaderDirective(first, { action: "arbitrary_code" }), false);\n\n// Paired experiments use identical initial worlds and are reproducible.
+// AI leader actions are constrained to explicit in-game interventions.
+const context = leaderContext(first);
+assert.equal(context.year, first.year);
+assert.equal(applyLeaderDirective(first, { action: "store_food", policy: "food-first", reason: "Prepare for winter." }), true);
+assert.equal(first.civilization.leader.policy, "food-first");
+assert.equal(applyLeaderDirective(first, { action: "arbitrary_code" }), false);
+
+// Paired experiments use identical initial worlds and are reproducible.
 const experimentA = runPairedExperiment({ seed: 9876, years: 8, treatment: "fertilize" });
 const experimentB = runPairedExperiment({ seed: 9876, years: 8, treatment: "fertilize" });
 assert.equal(experimentA.series.length, 9, "one initial point plus each simulated year");
