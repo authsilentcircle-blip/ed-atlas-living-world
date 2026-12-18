@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import {
   createWorld, stepYear, getStats, triggerEvent, saveWorld, loadWorld
 } from "../src/world.js";
-import { runPairedExperiment, runReplicatedExperiment } from "../src/experiments.js";\nimport { civilizationStats, stepCivilization, applyLeaderDirective, leaderContext } from "../src/civilization.js";
+import { runPairedExperiment, runReplicatedExperiment } from "../src/experiments.js";
+import { civilizationStats, applyLeaderDirective, leaderContext } from "../src/civilization.js";
 
 const first = createWorld(1234);
 const second = createWorld(1234);
