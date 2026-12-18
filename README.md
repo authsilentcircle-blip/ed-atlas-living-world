@@ -1,8 +1,12 @@
 # ATLAS — Living World Lab
 
-Version 0.3.0 · Static mobile-first browser application · No runtime dependencies or API keys.
+Version 0.4.0 · Static mobile-first browser application · No runtime dependencies or API keys.
 
 ATLAS is an experimental spatial ecosystem simulator. Change rainfall, temperature or soil productivity, run the world, and compare population and nutrient trajectories.
+
+## v0.4: reproducible paired experiment lab
+
+The experiment lab runs two copies of the same seeded world: an untouched baseline and a treatment world receiving one intervention. Both advance for the same duration under the same environmental settings. It reports endpoint indices and treatment-minus-baseline differences for plants, grazers, predators, surface water, soil nutrients and detritus. The live world is not modified. Repeat across multiple seeds before drawing general conclusions; one seed is one replicate, not statistical proof.
 
 ## v0.3: a simplified soil nutrient cycle
 
@@ -21,6 +25,7 @@ Decomposition depends on local moisture and temperature. Plant growth is limited
 - Water, plant biomass, herbivore, predator, soil nutrient and detritus indicators.
 - Drought, rainstorm, wildfire, cold snap, nutrient pulse and nutrient-runoff interventions.
 - Population history chart, event log, local save/load and offline-capable service-worker shell.
+- Paired experiment lab for same-seed baseline-versus-treatment comparisons.
 - Responsive mobile interface; no external runtime libraries, backend or paid key.
 
 ## Model limitations
@@ -42,9 +47,16 @@ Host this folder on any static web host (GitHub Pages works). Opening index.html
 4. Hold temperature constant and compare wet versus dry conditions.
 5. Repeat each experiment across multiple seeds; do not infer a general effect from one stochastic run.
 
+## Suggested controlled experiments
+
+1. Compare a baseline with a nutrient pulse over 10–30 years.
+2. Repeat the same treatment across at least 10 seeds and compare the spread of outcomes.
+3. Change only one environmental parameter at a time; treat outputs as model indices, not measurements.
+
 ## Architecture
 
 - `src/world.js` — state, seeded initialization, update rules, nutrient pools, interventions and persistence.
+- `src/experiments.js` — reproducible paired experiment runner.
 - `src/render.js` — canvas rendering and time-series plot.
 - `src/ui.js` — DOM bindings and controls.
 - `src/main.js` — lifecycle and animation loop.
