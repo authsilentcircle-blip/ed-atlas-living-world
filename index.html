@@ -12,8 +12,8 @@
 <body>
   <div class="app-shell">
     <header class="topbar">
-      <a class="brand" href="./" aria-label="ATLAS home"><span class="brand-mark">A</span><span><b>ATLAS</b><small>LIVING WORLD LAB</small></span></a>
-      <div class="top-meta"><span class="live-dot"></span><span id="run-state">SIMULATION PAUSED</span><span class="version">v0.8.0</span></div>
+      <a class="brand" href="./" aria-label="ATLAS home"><span class="brand-mark">A</span><span><b>ATLAS</b><small>LIVING WORLD / SURVIVAL SIM</small></span></a>
+      <div class="top-meta"><span class="live-dot"></span><span id="run-state">SIMULATION PAUSED</span><span class="version">v0.9.0</span></div>
       <button id="help-button" class="icon-button" aria-label="About ATLAS">?</button>
     </header>
     <main>
@@ -37,7 +37,7 @@
       </section>
 
       <section class="panel civilization-panel">
-        <div class="panel-heading"><div><span class="eyebrow">HUMAN ERA / 001</span><h2>The first civilizations</h2></div><span class="live-pill">AUTONOMOUS PEOPLE</span></div>
+        <div class="panel-heading"><div><span class="eyebrow">HUMAN ERA / 001</span><h2>The first civilizations</h2></div><span class="live-pill">AUTONOMOUS PEOPLE</span></div><div class="apocalypse-banner"><strong>THE YEAR 3000 PROTOCOL</strong><span id="apocalypse-status">THE WORLD HAS NOT ENDED</span><small>At year 3000, the Great Flood begins. Meteor impacts follow. The calendar stops at 3000; survival continues in the After-End era.</small></div>
         <div class="civilization-metrics">
           <div class="civil-stat"><small>HUMAN POPULATION</small><strong id="human-population">—</strong></div>
           <div class="civil-stat"><small>SETTLEMENTS</small><strong id="human-settlements">—</strong></div>
@@ -47,7 +47,7 @@
         <p class="civil-discoveries"><b>Recent discoveries:</b> <span id="human-discoveries">Awaiting discovery</span></p>
         <div class="leader-card">
           <div class="leader-heading"><div><span class="eyebrow">CIVILIZATION LEADER</span><h3 id="leader-name">First Steward</h3></div><span id="leader-mood" class="live-pill">curious</span></div>
-          <p id="leader-decision" class="leader-decision">The first settlement has been founded.</p>
+          <p id="leader-decision" class="leader-decision">The first settlement has been founded.</p><p id="leader-memory" class="micro-note">0 remembered events and decisions</p>
           <label class="control-label" for="gemini-key">Gemini API key <span>BYOK · optional</span></label>
           <input id="gemini-key" type="password" autocomplete="off" placeholder="Paste your own Gemini API key">
           <div class="leader-actions"><button id="save-gemini-key" class="secondary-button">Use key this session</button><button id="ask-leader" class="primary-button">Ask AI leader</button></div>
