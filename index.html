@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#07131a">
+  <meta name="description" content="ATLAS — an experimental living-world ecosystem simulator.">
+  <title>ATLAS — Living World Simulator</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="./" aria-label="ATLAS home"><span class="brand-mark">A</span><span><b>ATLAS</b><small>LIVING WORLD LAB</small></span></a>
+      <div class="top-meta"><span class="live-dot"></span><span id="run-state">SIMULATION PAUSED</span><span class="version">v0.2.0</span></div>
+      <button id="help-button" class="icon-button" aria-label="About ATLAS">?</button>
+    </header>
+    <main>
+      <section class="hero"><div><p class="eyebrow">PLANETARY EXPERIMENT / 001</p><h1>A world that <em>keeps living.</em></h1><p class="subhead">Change the conditions. Observe the consequences. Follow an ecosystem through time.</p></div><div class="world-clock"><span>SIMULATED YEAR</span><strong id="year-value">0001</strong><small id="season-value">SPRING · YEAR 1</small></div></section>
+      <section class="workspace">
+        <div class="world-panel panel"><div class="panel-heading"><div><span class="eyebrow">SURFACE SCAN</span><h2>Living planet</h2></div><div class="legend"><span><i class="legend-water"></i>Water</span><span><i class="legend-green"></i>Vegetation</span><span><i class="legend-gold"></i>Herbivores</span><span><i class="legend-red"></i>Predators</span></div></div>
+          <div class="canvas-wrap"><canvas id="world-canvas" width="900" height="590" aria-label="Top-down simulated ecosystem map"></canvas><div class="canvas-overlay"><span id="world-status">WORLD STABLE</span><span id="coord-status">GRID 90 × 59</span></div></div>
+          <div class="world-controls"><button id="play-button" class="primary-button">▶ Start simulation</button><button id="step-button" class="secondary-button">+ 1 year</button><button id="reset-button" class="secondary-button">↺ New world</button><label class="speed-control">SPEED <select id="speed-select"><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option><option value="8">8×</option></select></label><button id="save-button" class="quiet-button">Save world</button></div>
+        </div>
+        <aside class="side-stack">
+          <section class="panel metrics-panel"><div class="panel-heading compact"><div><span class="eyebrow">LIVE ECOLOGY</span><h2>Population</h2></div><span class="live-pill">LIVE</span></div><div class="metric-grid">
+            <div class="metric"><span>PLANTS</span><strong id="plant-count">—</strong><small id="plant-trend">biomass units</small></div><div class="metric"><span>GRAZERS</span><strong id="grazer-count">—</strong><small id="grazer-trend">herbivores</small></div><div class="metric"><span>PREDATORS</span><strong id="predator-count">—</strong><small id="predator-trend">carnivores</small></div><div class="metric"><span>WATER</span><strong id="water-count">—</strong><small>surface availability</small></div>
+          </div><div class="health-row"><span>ECOSYSTEM PRESSURE</span><strong id="pressure-label">BALANCED</strong></div><div class="pressure-track"><span id="pressure-bar"></span></div></section>
+          <section class="panel experiment-panel"><div class="panel-heading compact"><div><span class="eyebrow">FIELD INTERVENTIONS</span><h2>Change the world</h2></div></div>
+            <label class="control-label" for="rain-slider">Rainfall <output id="rain-output">55%</output></label><input id="rain-slider" type="range" min="0" max="100" value="55">
+            <label class="control-label" for="temperature-slider">Temperature <output id="temperature-output">18°C</output></label><input id="temperature-slider" type="range" min="-10" max="40" value="18">
+            <label class="control-label" for="fertility-slider">Soil fertility <output id="fertility-output">60%</output></label><input id="fertility-slider" type="range" min="0" max="100" value="60">
+            <div class="intervention-buttons"><button data-event="drought">Trigger drought</button><button data-event="rain">Rainstorm</button><button data-event="fire">Wildfire</button><button data-event="cold">Cold snap</button></div><p class="micro-note">Interventions alter model parameters; outcomes depend on current world state.</p>
+          </section>
+        </aside>
+      </section>
+      <section class="lower-grid"><section class="panel chart-panel"><div class="panel-heading"><div><span class="eyebrow">LONGITUDINAL RECORD</span><h2>Population history</h2></div><span class="chart-unit">INDEX / YEAR</span></div><canvas id="history-canvas" width="900" height="250" aria-label="Population history chart"></canvas><div class="chart-legend"><span class="plant-key">Plant biomass</span><span class="grazer-key">Grazers</span><span class="predator-key">Predators</span></div></section>
+      <section class="panel log-panel"><div class="panel-heading"><div><span class="eyebrow">OBSERVATION LOG</span><h2>World events</h2></div><button id="clear-log" class="text-button">Clear</button></div><ol id="event-log" class="event-log"><li><span class="event-year">Y0001</span><span>World initialized. Baseline conditions established.</span></li></ol></section></section>
+    </main>
+    <footer><span>ATLAS / OPEN EXPERIMENTAL SIMULATOR</span><span>MODEL: SPATIAL RESOURCE + TROPHIC DYNAMICS</span><span>NOT A CLIMATE FORECAST</span></footer>
+  </div>
+  <dialog id="about-dialog"><div class="dialog-inner"><button id="close-help" class="dialog-close" aria-label="Close">×</button><p class="eyebrow">ABOUT THIS EXPERIMENT</p><h2>Small rules. Complex outcomes.</h2><p>ATLAS is an experimental, spatial ecosystem model. Plants respond to water, temperature and soil fertility. Grazers consume vegetation. Predators hunt grazers. Birth, mortality, dispersal and seasonal forcing create changing population patterns.</p><p><b>Important:</b> This is a simplified educational model, not a validated Earth-system model. Its parameters are illustrative. It does not predict real-world climate, biodiversity or extinction risk.</p><p>Use controlled experiments: change one variable, run several years, compare the history, then reset and repeat.</p><button id="close-help-bottom" class="primary-button">Back to the world</button></div></dialog>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
