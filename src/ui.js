@@ -120,8 +120,8 @@ export function createUI(getWorld, actions) {
     if (!response.ok) throw geminiError(response.status, payload);
     const models = (payload.models || []).filter(model => (model.supportedGenerationMethods || []).includes("generateContent"));
     const preference = ["gemini-3.8-flash", "gemini-3.7-flash", "gemini-3.5-flash-lite", "gemini-2.5-flash"];
-    for (const name of preference) { const found = models.find(model => model.name?.endsWith("/" + name)); if (found) return found.name.replace(/^models\\//, ""); }
-    if (models.length) return (models.find(model => /flash/i.test(model.name)) || models[0]).name.replace(/^models\\//, "");
+    for (const name of preference) { const found = models.find(model => model.name?.endsWith("/" + name)); if (found) return found.name.replace(/^models\//, ""); }
+    if (models.length) return (models.find(model => /flash/i.test(model.name)) || models[0]).name.replace(/^models\//, "");
     throw new Error("Google returned no Gemini models supporting generateContent for this key. Enable the Generative Language API or check the key's project restrictions.");
   }
   function geminiError(status, payload) {
@@ -201,7 +201,7 @@ export function createUI(getWorld, actions) {
     try {
       const context = leaderContext(world);
       const prompt = "You are the same immortal AI steward across every ATLAS world cycle. You live alongside humanity, make practical decisions for its survival, and remember previous worlds. Learn from earlier failures and successes; do not repeat recorded harmful decisions. The world restarts at year 1 after the year-3000 catastrophe, but your memory survives. Choose exactly one action from plant_crops, build_housing, store_food, research, protect_forest, celebrate. Choose policy from balanced, food-first, growth, knowledge, conservation. Return ONLY JSON with keys action, policy, mood, reason. Keep reason under 160 characters. Current world and memory: " + JSON.stringify(context);
-      const raw = await geminiGenerate(key, prompt, 220), match = raw.match(/\\{[\\s\\S]*\\}/);
+      const raw = await geminiGenerate(key, prompt, 220), match = raw.match(/\{[\s\S]*\}/);
       const directive = JSON.parse(match ? match[0] : raw);
       if (!applyLeaderDirective(getWorld(), directive)) throw new Error("Gemini replied, but its action was not supported by ATLAS.");
       getWorld().civilization.leader.lastGeminiYear = getWorld().year;
