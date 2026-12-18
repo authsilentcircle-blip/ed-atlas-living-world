@@ -41,7 +41,7 @@ export function createWorld(seed = (Date.now() >>> 0), params = {}) {
     seed, year: 1, season: 0, tick: 0,
     params: { rainfall: 72, temperature: 16, fertility: 82, ...params },
     elevation, water, fertility, soilNutrients, detritus, plants, grazers, predators,
-    rng, history: [], events: [], running: false, pressure: 0, civilization: null, apocalypse: null
+    rng, history: [], events: [], running: false, pressure: 0, civilization: null, apocalypse: null, legacyArchive: []
   };
   scatter(world, grazers, Math.floor(n * CONFIG.initialGrazers), .75);
   scatter(world, predators, Math.floor(n * CONFIG.initialPredators), .55);
@@ -264,7 +264,7 @@ export function getStats(world) {
 
 export function saveWorld(world) {
   const data = {
-    version: 6, apocalypse: world.apocalypse, civilization: world.civilization, seed: world.seed, year: world.year, season: world.season,
+    version: 7, apocalypse: world.apocalypse, legacyArchive: world.legacyArchive || [], civilization: world.civilization, seed: world.seed, year: world.year, season: world.season,
     tick: world.tick, params: world.params, history: world.history, events: world.events,
     arrays: {
       elevation: Array.from(world.elevation), water: Array.from(world.water),
@@ -282,7 +282,7 @@ export function loadWorld() {
   if (!raw) return null;
   try {
     const data = JSON.parse(raw);
-    if (![2, 3, 4, 5, 6].includes(data.version) || !data.arrays) return null;
+    if (![2, 3, 4, 5, 6, 7].includes(data.version) || !data.arrays) return null;
     const world = createWorld(data.seed, data.params);
     for (const key of Object.keys(data.arrays)) {
       world[key] = Float32Array.from(data.arrays[key]);
@@ -321,6 +321,7 @@ export function loadWorld() {
       }
     }
     world.apocalypse = data.apocalypse || null;
+    world.legacyArchive = data.legacyArchive || [];
     return world;
   } catch {
     return null;
@@ -328,6 +329,18 @@ export function loadWorld() {
 }
 
 export const seasonName = ["SPRING", "SUMMER", "AUTUMN", "WINTER"];
+
+export function startNextWorld(previous) {
+  const old = previous.civilization || {}, archive = (previous.legacyArchive || []).slice();
+  archive.push({cycle:archive.length+1,endedAtYear:previous.year,apocalypseTurns:previous.apocalypse?.turns||0,finalPopulation:old.population||0,settlements:(old.settlements||[]).length,technology:old.technology||0,lesson:old.population>0?"Humanity survived; preserve food, shelter and ecological resilience.":"Humanity was lost; prioritize food security, housing and ecosystem protection earlier."});
+  const next=createWorld(); next.legacyArchive=archive.slice(-100);
+  next.civilization.memory=(old.memory||[]).slice(-10000);
+  next.civilization.leader={...(old.leader||next.civilization.leader),title:"Immortal Steward",lastDecision:"A new world has begun. The immortal archive survives."};
+  next.civilization.leader.lastGeminiYear=0;
+  next.events.unshift({year:1,message:"WORLD REBIRTH: Earth begins again. The immortal AI carries memories from "+archive.length+" previous cycle(s)."});
+  rememberWorldEvent(next,"A new world cycle began. Preserve lessons from all previous worlds.");
+  return next;
+}
 
 function beginApocalypse(world){
  const c=world.civilization;world.apocalypse={active:true,stage:"the great flood",turns:0,impactCount:0,startedAt:3000,casualties:0,records:[]};

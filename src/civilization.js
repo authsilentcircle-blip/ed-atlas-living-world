@@ -54,7 +54,8 @@ export function applyLeaderDirective(world,d){
  else if(d.action==="celebrate"){for(const s of c.settlements)s.prosperity=clamp(s.prosperity+.08);}
  else return false;
  c.leader.lastDecision=String(d.reason||"The leader issued a new directive.").slice(0,220);c.leader.mood=String(d.mood||"focused").slice(0,40);
- world.events.unshift({year:world.year,message:"Leader "+c.leader.name+": "+c.leader.lastDecision});return true;
+ world.events.unshift({year:world.year,message:"Leader "+c.leader.name+": "+c.leader.lastDecision});
+ remember(c,{year:world.year,type:"leader_decision",action:d.action,reason:c.leader.lastDecision,population:c.population,apocalypse:!!world.apocalypse?.active});return true;
 }
 export function leaderContext(world){
  const c=world.civilization,archive=c.memory||[];

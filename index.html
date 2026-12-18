@@ -47,16 +47,16 @@
         <div class="leader-card">
           <div class="leader-heading"><div><span class="eyebrow">CIVILIZATION LEADER</span><h3 id="leader-name">First Steward</h3></div><span id="leader-mood" class="live-pill">curious</span></div>
           <p id="leader-decision" class="leader-decision">The first settlement has been founded.</p><p id="leader-memory" class="micro-note">0 remembered events and decisions</p>
-          <label class="control-label" for="gemini-key">Gemini API key <span>OPTIONAL · YOUR KEY</span></label>
+          <label class="control-label" for="gemini-key">Gemini API key <span>REQUIRED FOR GEMINI AI</span></label>
           <input id="gemini-key" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Paste Gemini API key here" aria-label="Gemini API key">
           <div class="leader-actions">
-            <button id="save-gemini-key" class="secondary-button">Save for this tab</button>
+            <button id="save-gemini-key" class="secondary-button">Enable AI for this tab</button>
             <button id="toggle-gemini-key" class="secondary-button" type="button">Show key</button>
             <button id="test-gemini-key" class="secondary-button">Test connection</button>
-            <button id="ask-leader" class="primary-button">Ask AI leader</button>
+            <button id="ask-leader" class="primary-button">Run AI decision now</button>
             <button id="clear-gemini-key" class="quiet-button">Clear key</button>
           </div>
-          <p id="gemini-status" class="micro-note" role="status" aria-live="polite">Paste your key, save it for this tab, then test the connection. The key is sent directly to Google and is not stored in GitHub.</p>
+          <p id="gemini-status" class="micro-note" role="status" aria-live="polite">Save your Gemini API key once in this tab. The immortal AI makes decisions automatically every four simulated years. The key is sent directly to Google and is not stored in GitHub.</p>
         </div>
       </section>
       <section class="lower-grid"><section class="panel chart-panel"><div class="panel-heading"><div><span class="eyebrow">LONGITUDINAL RECORD</span><h2>Population history</h2></div><span class="chart-unit">INDEX / YEAR</span></div><canvas id="history-canvas" width="900" height="250" aria-label="Population history chart"></canvas><div class="chart-legend"><span class="plant-key">Plant biomass</span><span class="grazer-key">Grazers</span><span class="predator-key">Predators</span></div></section>
