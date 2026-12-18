@@ -24,9 +24,9 @@ export function stepCivilization(world){
   }
   land/=count;water/=count;
   const harvest=Math.max(.2,Math.min(2.2,(land*1.35+water*.32)*(world.params.fertility/65)*(world.params.rainfall/70)));
-  s.food=Math.max(0,s.food+harvest*14-s.population*(.24+(world.season===3?.05:0)));
+  s.food=Math.min(900,Math.max(0,s.food+harvest*s.population*.36-s.population*(.22+(world.season===3?.04:0))));
   const health=clamp(s.food/Math.max(1,s.population*1.8))*clamp(.45+water);
-  const births=Math.floor(s.population*(.018+.012*health)),deaths=Math.max(0,Math.floor(s.population*(.009+.035*(1-health))));
+  const births=Math.floor(s.population*(.018+.015*health)),deaths=Math.max(0,Math.floor(s.population*(.006+.025*(1-health))));
   s.population=Math.max(0,s.population+births-deaths);
   s.housing=Math.min(100,s.housing+Math.max(0,s.population-s.housing)*.08);
   s.prosperity=clamp(s.prosperity+(s.food/Math.max(1,s.population)>.8?.025:-.035)+(s.housing<s.population*.45?-.02:.01));
