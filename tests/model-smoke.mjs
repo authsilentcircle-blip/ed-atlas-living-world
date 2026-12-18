@@ -1,7 +1,7 @@
 // Run with: npm test
 import assert from "node:assert/strict";
 import {
-  createWorld, stepYear, getStats, triggerEvent, saveWorld, loadWorld
+  createWorld, stepYear, getStats, triggerEvent, saveWorld, loadWorld, startNextWorld
 } from "../src/world.js";
 import { runPairedExperiment, runReplicatedExperiment } from "../src/experiments.js";
 import { civilizationStats, applyLeaderDirective, leaderContext } from "../src/civilization.js";
@@ -145,7 +145,7 @@ assert.equal(apocalypse.year,3000,"calendar never advances beyond 3000");
 assert.ok(apocalypse.apocalypse.turns>0,"post-end survival continues in turns");
 assert.ok(Number.isFinite(apocalypse.civilization.population),"survivor population remains finite");
 const postSave=saveWorld(apocalypse);
-assert.equal(JSON.parse(stored).version,6,"new saves use v1.0 persistence format");
+assert.equal(JSON.parse(stored).version,7,"new saves use v1.1 persistence format");
 const postLoad=loadWorld();
 assert.ok(postLoad.apocalypse?.active,"apocalypse state survives save and reload");
 assert.ok(postLoad.civilization.memory.length>0,"leader memory survives save and reload");
@@ -155,3 +155,4 @@ const habitat = createWorld(5512);
 for(let i=0;i<80;i++) stepYear(habitat);
 assert.ok(habitat.civilization.population>0,"human communities survive the first 20 years in the default healthy habitat");
 assert.ok(habitat.civilization.memory.length>=20,"the autonomous leader records yearly decisions");
+\nconst reborn=startNextWorld(apocalypse);\nassert.equal(reborn.year,1,"completed world cycles restart at year one");\nassert.ok(reborn.legacyArchive.length>=1,"archive records the previous world");\nassert.ok(reborn.civilization.memory.length>=apocalypse.civilization.memory.length,"immortal AI carries prior memory");\nassert.equal(reborn.civilization.leader.title,"Immortal Steward","AI steward persists across cycles");\n
