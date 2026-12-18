@@ -1,8 +1,12 @@
 # ATLAS — Living World Lab
 
-Version 0.6.0 · Static mobile-first browser application · No runtime dependencies or API keys.
+Version 0.7.0 · Static mobile-first browser application · No runtime dependencies or API keys.
 
 ATLAS is an experimental spatial ecosystem simulator. Change rainfall, temperature or soil productivity, run the world, and compare population and nutrient trajectories.
+
+## v0.7: multi-seed replicated experiments
+
+The research lab can now repeat a matched baseline-versus-treatment comparison across 3–30 independent deterministic seeds. Within each seed, the treated and baseline worlds start identically; the reported effect is treatment minus baseline for that pair. ATLAS summarizes the average paired effect, sample spread, and an approximate 95% t interval for each of six ecosystem indices. Progress is shown between replicate runs so the mobile interface can remain responsive. Intervals summarize variation among generated model worlds under the selected parameters; they are not real-world ecological confidence intervals, and the normality assumption should be treated cautiously for small replicate counts.
 
 ## v0.6: living-world motion and seasonal atmosphere
 
@@ -33,7 +37,7 @@ Decomposition depends on local moisture and temperature. Plant growth is limited
 - Water, plant biomass, herbivore, predator, soil nutrient and detritus indicators.
 - Drought, rainstorm, wildfire, cold snap, nutrient pulse and nutrient-runoff interventions.
 - Population history chart, event log, local save/load and offline-capable service-worker shell.
-- Paired experiment lab for same-seed baseline-versus-treatment comparisons.
+- Single-seed paired experiments and multi-seed replicated studies with uncertainty summaries.
 - Responsive mobile interface; no external runtime libraries, backend or paid key.
 
 ## Model limitations
@@ -64,7 +68,7 @@ Host this folder on any static web host (GitHub Pages works). Opening index.html
 ## Architecture
 
 - `src/world.js` — state, seeded initialization, update rules, nutrient pools, interventions and persistence.
-- `src/experiments.js` — reproducible paired experiment runner.
+- `src/experiments.js` — reproducible paired and multi-seed experiment runners.
 - `src/render.js` — illustrated terrain, animated wildlife and time-series plot.
 - `src/ui.js` — DOM bindings and controls.
 - `src/main.js` — lifecycle and animation loop.
