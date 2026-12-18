@@ -13,11 +13,11 @@
   <div class="app-shell">
     <header class="topbar">
       <a class="brand" href="./" aria-label="ATLAS home"><span class="brand-mark">A</span><span><b>ATLAS</b><small>LIVING WORLD LAB</small></span></a>
-      <div class="top-meta"><span class="live-dot"></span><span id="run-state">SIMULATION PAUSED</span><span class="version">v0.7.1</span></div>
+      <div class="top-meta"><span class="live-dot"></span><span id="run-state">SIMULATION PAUSED</span><span class="version">v0.8.0</span></div>
       <button id="help-button" class="icon-button" aria-label="About ATLAS">?</button>
     </header>
     <main>
-      <section class="hero"><div><p class="eyebrow">PLANETARY EXPERIMENT / 001</p><h1>A world that <em>keeps living.</em></h1><p class="subhead">Change the conditions. Observe the consequences. Follow an ecosystem through time.</p></div><div class="world-clock"><span>SIMULATED YEAR</span><strong id="year-value">0001</strong><small id="season-value">SPRING · YEAR 1</small></div></section>
+      <section class="hero"><div><p class="eyebrow">PLANETARY EXPERIMENT / 001</p><h1>A world that <em>keeps living.</em></h1><p class="subhead">Change the conditions. Observe the consequences. Follow ecosystems and the rise of human civilization through time.</p></div><div class="world-clock"><span>SIMULATED YEAR</span><strong id="year-value">0001</strong><small id="season-value">SPRING · YEAR 1</small></div></section>
       <section class="workspace">
         <div class="world-panel panel"><div class="panel-heading"><div><span class="eyebrow">SURFACE SCAN</span><h2>Living planet</h2></div><div class="legend"><span><i class="legend-water"></i>Water</span><span><i class="legend-green"></i>Vegetation</span><span><i class="legend-gold"></i>Herbivores</span><span><i class="legend-red"></i>Predators</span></div></div>
           <div class="canvas-wrap"><canvas id="world-canvas" width="900" height="590" aria-label="Illustrated terrain and vegetation map"></canvas><canvas id="wildlife-canvas" width="900" height="590" aria-hidden="true"></canvas><div class="canvas-overlay"><span id="world-status">WORLD STABLE</span><span id="coord-status">GRID 90 × 59</span></div></div>
@@ -34,6 +34,25 @@
             <div class="intervention-buttons"><button data-event="drought">Trigger drought</button><button data-event="rain">Rainstorm</button><button data-event="fire">Wildfire</button><button data-event="cold">Cold snap</button><button data-event="fertilize">Nutrient pulse</button><button data-event="runoff">Nutrient runoff</button></div><p class="micro-note">Interventions alter model parameters; outcomes depend on current world state.</p>
           </section>
         </aside>
+      </section>
+
+      <section class="panel civilization-panel">
+        <div class="panel-heading"><div><span class="eyebrow">HUMAN ERA / 001</span><h2>The first civilizations</h2></div><span class="live-pill">AUTONOMOUS PEOPLE</span></div>
+        <div class="civilization-metrics">
+          <div class="civil-stat"><small>HUMAN POPULATION</small><strong id="human-population">—</strong></div>
+          <div class="civil-stat"><small>SETTLEMENTS</small><strong id="human-settlements">—</strong></div>
+          <div class="civil-stat"><small>TECH LEVEL</small><strong id="human-tech">—</strong></div>
+        </div>
+        <p class="micro-note">People are born, age, need food and shelter, develop cultures, form new settlements and discover technologies as the ecosystem changes. Human behaviour is a simplified simulation, not a historical prediction.</p>
+        <p class="civil-discoveries"><b>Recent discoveries:</b> <span id="human-discoveries">Awaiting discovery</span></p>
+        <div class="leader-card">
+          <div class="leader-heading"><div><span class="eyebrow">CIVILIZATION LEADER</span><h3 id="leader-name">First Steward</h3></div><span id="leader-mood" class="live-pill">curious</span></div>
+          <p id="leader-decision" class="leader-decision">The first settlement has been founded.</p>
+          <label class="control-label" for="gemini-key">Gemini API key <span>BYOK · optional</span></label>
+          <input id="gemini-key" type="password" autocomplete="off" placeholder="Paste your own Gemini API key">
+          <div class="leader-actions"><button id="save-gemini-key" class="secondary-button">Use key this session</button><button id="ask-leader" class="primary-button">Ask AI leader</button></div>
+          <p id="gemini-status" class="micro-note">Your key stays in this browser tab's session storage and is sent directly to Google when you ask the leader. Never commit or share it.</p>
+        </div>
       </section>
       <section class="lower-grid"><section class="panel chart-panel"><div class="panel-heading"><div><span class="eyebrow">LONGITUDINAL RECORD</span><h2>Population history</h2></div><span class="chart-unit">INDEX / YEAR</span></div><canvas id="history-canvas" width="900" height="250" aria-label="Population history chart"></canvas><div class="chart-legend"><span class="plant-key">Plant biomass</span><span class="grazer-key">Grazers</span><span class="predator-key">Predators</span></div></section>
       <section class="panel log-panel"><div class="panel-heading"><div><span class="eyebrow">OBSERVATION LOG</span><h2>World events</h2></div><button id="clear-log" class="text-button">Clear</button></div><ol id="event-log" class="event-log"><li><span class="event-year">Y0001</span><span>World initialized. Baseline conditions established.</span></li></ol></section></section>
