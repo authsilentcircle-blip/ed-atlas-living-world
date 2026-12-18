@@ -155,4 +155,9 @@ const habitat = createWorld(5512);
 for(let i=0;i<80;i++) stepYear(habitat);
 assert.ok(habitat.civilization.population>0,"human communities survive the first 20 years in the default healthy habitat");
 assert.ok(habitat.civilization.memory.length>=20,"the autonomous leader records yearly decisions");
-\nconst reborn=startNextWorld(apocalypse);\nassert.equal(reborn.year,1,"completed world cycles restart at year one");\nassert.ok(reborn.legacyArchive.length>=1,"archive records the previous world");\nassert.ok(reborn.civilization.memory.length>=apocalypse.civilization.memory.length,"immortal AI carries prior memory");\nassert.equal(reborn.civilization.leader.title,"Immortal Steward","AI steward persists across cycles");\n
+
+const reborn=startNextWorld(apocalypse);
+assert.equal(reborn.year,1,"completed world cycles restart at year one");
+assert.ok(reborn.legacyArchive.length>=1,"archive records the previous world");
+assert.ok(reborn.civilization.memory.length>=apocalypse.civilization.memory.length,"immortal AI carries prior memory");
+assert.equal(reborn.civilization.leader.title,"Immortal Steward","AI steward persists across cycles");
