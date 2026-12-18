@@ -1,8 +1,15 @@
 # ATLAS — Living World Lab
 
-Version 0.8.0 · Static mobile-first browser application · No runtime dependencies or API keys.
+Version 1.0.0 · Static mobile-first browser application · No runtime dependencies · Optional Gemini API key.
 
-ATLAS is an experimental spatial ecosystem simulator. Change rainfall, temperature or soil productivity, run the world, and compare population and nutrient trajectories.
+ATLAS is an experimental spatial ecosystem and civilization simulator. Its Earth-like baseline runs automatically; optional disasters and experiments let you explore how the living planet responds.
+
+## v1.0: Earth-like world, visible villages and 2.5D terrain
+
+New worlds begin with a temperate, fertile, well-watered ecological baseline. Hydrology, soil fertility and vegetation evolve automatically; players can trigger drought, rain, wildfire, cold and nutrient events without needing to manage water supplies. The map now uses terrain hill-shading, river paths, stronger settlement markers, visible moving people and readable village labels. The Gemini panel now has explicit save, show/hide, test-connection and clear-key controls. A manual climate-slider panel has been removed.
+
+The app continues to use native JavaScript ES modules and Canvas rendering. This keeps GitHub Pages hosting, offline caching and mobile loading simple; adding React plus a bundling pipeline would increase complexity without fixing the actual module-loading problem.
+
 
 ## v0.8: human civilization and AI leader\n\nHuman communities now appear on the map, gather food from local ecological conditions, grow or decline through births and deaths, build housing, develop cultures, found new settlements and unlock a simplified technology sequence. A Gemini-powered leader is optional: enter your own key in the browser to request one policy/action at a time. The key is kept in session storage and is never committed to the repository. Requests go directly from the browser to Google; a static public website cannot keep a browser-entered key secret from the device/browser owner, so use a key restricted to the Gemini API and never paste it into chat or commit it. The model is an educational abstraction, not a calibrated account of human history.\n\n## v0.7: multi-seed replicated experiments
 
