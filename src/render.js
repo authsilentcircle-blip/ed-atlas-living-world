@@ -46,6 +46,11 @@ export function renderWorld(ctx, world) {
       const water = sample(world.water, gx, gy);
       const plants = sample(world.plants, gx, gy);
       const moisture = sample(world.water, gx, gy);
+      const west = sample(world.elevation, gx - .8, gy);
+      const east = sample(world.elevation, gx + .8, gy);
+      const north = sample(world.elevation, gx, gy - .8);
+      const south = sample(world.elevation, gx, gy + .8);
+      const hillshade = clamp(.94 + (west - east) * 2.0 + (north - south) * 1.65, .68, 1.2);
       let c;
       if (e < .43 || water > .48) {
         const depth = clamp((.54 - e) * 2.3 + water * .65);
@@ -57,7 +62,9 @@ export function renderWorld(ctx, world) {
         c = color(C.earth, C.meadow, clamp(plants * 1.35 + moisture * .12 - dry * .22));
         c = mix(c, rgb(C.soil), altitude * .45);
         if (plants > .48) c = mix(c, rgb(C.forest), clamp((plants - .48) * 1.35));
+        if (e > .84) c = mix(c, rgb("#d8d6c5"), clamp((e - .84) * 4.5));
       }
+      c = c.map(channel => channel * hillshade);
       const grain = (hash(px, py, seed) - .5) * 7;
       image.data[i] = clamp(c[0] + grain, 0, 255);
       image.data[i + 1] = clamp(c[1] + grain, 0, 255);
@@ -72,6 +79,7 @@ export function renderWorld(ctx, world) {
   ctx.drawImage(terrain, 0, 0, W, H);
 
   drawWaterDetails(ctx, world, sx, sy, seed);
+  drawRiverNetworks(ctx, world, sx, sy);
   drawContours(ctx, world, sx, sy);
   drawVegetation(ctx, world, sx, sy, seed);
 
@@ -83,6 +91,54 @@ export function renderWorld(ctx, world) {
   vignette.addColorStop(0, "rgba(0,0,0,0)");
   vignette.addColorStop(1, "rgba(2,10,14,.24)");
   ctx.fillStyle = vignette; ctx.fillRect(0, 0, W, H);
+}
+
+
+function drawRiverNetworks(ctx, world, sx, sy) {
+  const { width, height } = CONFIG;
+  ctx.save();
+  ctx.lineCap = "round"; ctx.lineJoin = "round";
+  let riverIndex = 0;
+  for (let sourceX = 6; sourceX < width - 6; sourceX += 11) {
+    let start = -1, best = .68;
+    for (let y = 2; y < height - 2; y++) {
+      const i = y * width + sourceX;
+      if (world.elevation[i] > best && world.water[i] > .07) {
+        best = world.elevation[i]; start = i;
+      }
+    }
+    if (start < 0) continue;
+    const route = [], visited = new Set();
+    let current = start;
+    for (let step = 0; step < 70 && current >= 0 && !visited.has(current); step++) {
+      visited.add(current); route.push(current);
+      const x = current % width, y = Math.floor(current / width);
+      if (world.elevation[current] < .445) break;
+      let next = -1, lowest = world.elevation[current];
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const xx = x + dx, yy = y + dy;
+        if (!dx && !dy || xx < 1 || xx >= width - 1 || yy < 1 || yy >= height - 1) continue;
+        const j = yy * width + xx;
+        if (!visited.has(j) && world.elevation[j] < lowest) { lowest = world.elevation[j]; next = j; }
+      }
+      if (next < 0) break;
+      current = next;
+    }
+    if (route.length < 7) continue;
+    ctx.beginPath();
+    route.forEach((i, index) => {
+      const x = (i % width + .5) * sx, y = (Math.floor(i / width) + .5) * sy;
+      if (!index) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    });
+    ctx.strokeStyle = "rgba(34,116,143,.55)";
+    ctx.lineWidth = Math.max(1.4, sx * (.11 + (riverIndex % 3) * .035));
+    ctx.stroke();
+    ctx.strokeStyle = "rgba(171,222,218,.48)";
+    ctx.lineWidth = Math.max(.55, sx * .045); ctx.stroke();
+    riverIndex++;
+  }
+  ctx.restore();
 }
 
 function drawWaterDetails(ctx, w, sx, sy, seed) {
@@ -303,38 +359,81 @@ function drawSeasonParticles(ctx, world, W, H, time) {
   ctx.restore();
 }
 
-export function renderCivilization(ctx, world) {
+export function renderCivilization(ctx, world, time = 0) {
   const c = world.civilization;
-  if (!c) return;
+  if (!c?.settlements?.length) return;
   const sx = ctx.canvas.width / CONFIG.width, sy = ctx.canvas.height / CONFIG.height;
   ctx.save();
+  ctx.lineCap = "round";
+  // Ancient paths link the settlements and make the human footprint visible at a glance.
+  if (c.settlements.length > 1) {
+    ctx.beginPath();
+    c.settlements.forEach((settlement, index) => {
+      const x = (settlement.x + .5) * sx, y = (settlement.y + .5) * sy;
+      if (!index) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    });
+    ctx.strokeStyle = "rgba(240,205,136,.58)";
+    ctx.lineWidth = Math.max(1.4, sx * .16);
+    ctx.setLineDash([5, 5]); ctx.stroke(); ctx.setLineDash([]);
+  }
   for (const settlement of c.settlements) {
     const x = (settlement.x + .5) * sx, y = (settlement.y + .5) * sy;
-    const scale = Math.max(.8, Math.min(2.5, .8 + Math.sqrt(settlement.population) * .055));
-    // Settlement glow and clustered timber/stone buildings.
-    ctx.fillStyle = "rgba(255,210,128,.13)";
-    ctx.beginPath(); ctx.arc(x, y, 10 * scale, 0, Math.PI * 2); ctx.fill();
-    for (let n = 0; n < Math.min(5, 1 + Math.floor(settlement.population / 35)); n++) {
-      const ox = (n % 3 - 1) * 4.2 * scale, oy = (Math.floor(n / 3) - .5) * 4 * scale;
-      ctx.fillStyle = "#6b4936"; ctx.fillRect(x + ox - 2.2 * scale, y + oy, 4.4 * scale, 4 * scale);
-      ctx.fillStyle = "#c98a58"; ctx.beginPath();
-      ctx.moveTo(x + ox - 3 * scale, y + oy); ctx.lineTo(x + ox, y + oy - 3 * scale);
-      ctx.lineTo(x + ox + 3 * scale, y + oy); ctx.closePath(); ctx.fill();
+    const scale = Math.max(1.55, Math.min(2.6, 1.1 + Math.sqrt(settlement.population) * .085));
+    const pulse = 1 + Math.sin(time * .002 + settlement.id) * .055;
+    const glow = ctx.createRadialGradient(x, y, 2, x, y, 22 * scale * pulse);
+    glow.addColorStop(0, "rgba(255,221,153,.34)");
+    glow.addColorStop(1, "rgba(255,190,105,0)");
+    ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(x, y, 22 * scale * pulse, 0, Math.PI * 2); ctx.fill();
+
+    // Visible settlement hub, clustered houses and a central watchtower.
+    ctx.fillStyle = "rgba(4,14,15,.34)";
+    ctx.beginPath(); ctx.ellipse(x, y + 7 * scale, 15 * scale, 8 * scale, 0, 0, Math.PI * 2); ctx.fill();
+    const houses = Math.min(9, 5 + Math.floor(settlement.population / 45));
+    for (let n = 0; n < houses; n++) {
+      const angle = n * 2.399;
+      const radius = (n % 2 ? 8 : 5) * scale;
+      const hx = x + Math.cos(angle) * radius, hy = y + Math.sin(angle) * radius * .62;
+      const w = 5.4 * scale, h = 4.5 * scale;
+      ctx.fillStyle = "rgba(24,25,22,.48)";
+      ctx.fillRect(hx - w * .5 + 1.4, hy - h * .3 + 2, w, h);
+      ctx.fillStyle = n % 3 === 0 ? "#b77a4d" : "#806044";
+      ctx.fillRect(hx - w * .5, hy - h * .4, w, h);
+      ctx.fillStyle = n % 2 ? "#dca66b" : "#c78b58";
+      ctx.beginPath(); ctx.moveTo(hx - w * .65, hy - h * .4);
+      ctx.lineTo(hx, hy - h * 1.05); ctx.lineTo(hx + w * .65, hy - h * .4);
+      ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = "rgba(255,226,174,.55)"; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(hx - w * .45, hy - h * .38); ctx.lineTo(hx + w * .45, hy - h * .38); ctx.stroke();
     }
-    // Tiny moving people: deterministic crowd dots, presentation only.
-    for (let n = 0; n < Math.min(12, Math.ceil(settlement.population / 9)); n++) {
+    // Larger animated human silhouettes: head, body and legs, not invisible single-pixel dots.
+    const people = Math.min(18, Math.max(7, Math.ceil(settlement.population / 6)));
+    for (let n = 0; n < people; n++) {
       const phase = n * 2.399 + settlement.id;
-      const px = x + Math.cos(phase + world.tick * .09) * (5 + n % 3) * scale;
-      const py = y + Math.sin(phase + world.tick * .07) * (4 + n % 2) * scale;
-      ctx.fillStyle = n % 4 === 0 ? "#f2d18a" : "#d7e4d2";
-      ctx.beginPath(); ctx.arc(px, py, Math.max(1.1, scale * .8), 0, Math.PI * 2); ctx.fill();
+      const orbit = (10 + (n % 4) * 2.5) * scale;
+      const px = x + Math.cos(phase + time * .00055) * orbit;
+      const py = y + Math.sin(phase * 1.17 + time * .00042) * orbit * .42;
+      const personScale = scale * (.72 + (n % 3) * .08);
+      ctx.fillStyle = "rgba(5,13,13,.42)";
+      ctx.beginPath(); ctx.ellipse(px + 1.3, py + 4.5, 2.6 * personScale, 1.4 * personScale, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = n % 4 === 0 ? "#f5d78f" : n % 3 === 0 ? "#d5e0cb" : "#c78b64";
+      ctx.beginPath(); ctx.arc(px, py - 2.2 * personScale, 1.8 * personScale, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = n % 4 === 0 ? "#f5d78f" : "#e6d8bd";
+      ctx.lineWidth = 2 * personScale;
+      ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px, py + 3.5 * personScale);
+      ctx.moveTo(px, py + 1.1 * personScale); ctx.lineTo(px - 2.2 * personScale, py + 3 * personScale);
+      ctx.moveTo(px, py + 1.1 * personScale); ctx.lineTo(px + 2.2 * personScale, py + 3 * personScale);
+      ctx.stroke();
     }
-    ctx.font = "bold 9px system-ui";
-    ctx.textAlign = "center";
-    ctx.fillStyle = "rgba(5,16,18,.8)";
-    ctx.fillText(settlement.name, x + 1, y - 10 * scale + 1);
-    ctx.fillStyle = "#f4e6c5";
-    ctx.fillText(settlement.name, x, y - 10 * scale);
+    // Label plate keeps settlement names readable over every biome.
+    const label = settlement.name + " · " + settlement.population;
+    ctx.font = "bold 11px system-ui";
+    const width = ctx.measureText(label).width + 14;
+    const labelY = y - 21 * scale;
+    ctx.fillStyle = "rgba(5,17,19,.83)";
+    ctx.beginPath(); ctx.roundRect(x - width / 2, labelY - 10, width, 17, 6); ctx.fill();
+    ctx.strokeStyle = "rgba(245,216,163,.7)"; ctx.lineWidth = 1; ctx.stroke();
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillStyle = "#f8e8c6"; ctx.fillText(label, x, labelY - 1);
   }
   ctx.restore();
 }

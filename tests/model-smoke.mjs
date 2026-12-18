@@ -15,7 +15,13 @@ assert.deepEqual(Array.from(first.soilNutrients), Array.from(second.soilNutrient
   "same seed reproduces initial nutrient stores");
 
 const baseline = getStats(first);
+assert.equal(first.params.rainfall, 72, "new worlds use Earth-like rainfall by default");
+assert.equal(first.params.temperature, 16, "new worlds use a temperate baseline");
+assert.equal(first.params.fertility, 82, "new worlds begin with fertile soils");
+assert.ok(getStats(first).water > .1, "initial world has accessible natural surface water");
+assert.ok(getStats(first).plants > .1, "initial world begins with abundant vegetation");
 assert.ok(first.civilization && first.civilization.settlements.length >= 1, "new worlds initialize human settlements");
+assert.ok(civilizationStats(first.civilization).population >= 65, "settlements begin with visible, established human populations");
 assert.ok(civilizationStats(first.civilization).population > 0, "initial human population exists");
 for (let i = 0; i < 12; i++) stepYear(first);
 const after = getStats(first);
@@ -57,6 +63,7 @@ assert.ok(migrated, "v0.2 save migrates");
 assert.equal(migrated.soilNutrients.length, first.plants.length);
 assert.equal(migrated.detritus.length, first.plants.length);
 assert.ok(getStats(migrated).nutrients > 0);
+assert.equal(migrated.params.rainfall, 72, "older saves migrate to the stable Earth-like climate");
 
 
 // AI leader actions are constrained to explicit in-game interventions.
@@ -123,3 +130,25 @@ assert.equal(boundedReplicates.replicates, 3,
   "replicate count is bounded to a minimum of three");
 
 console.log("ATLAS model, paired-experiment and multi-seed replication tests passed", { baseline, after, replicates: replicatedA.replicates });
+
+const apocalypse=createWorld(777);
+apocalypse.year=2999;apocalypse.season=3;
+stepYear(apocalypse);
+assert.equal(apocalypse.year,3000,"world calendar reaches the year 3000");
+assert.ok(apocalypse.apocalypse?.active,"Great Flood begins at year 3000");
+assert.ok(apocalypse.civilization.memory.length>0,"civilization memory records the catastrophe");
+for(let i=0;i<12;i++)stepYear(apocalypse);
+assert.equal(apocalypse.year,3000,"calendar never advances beyond 3000");
+assert.ok(apocalypse.apocalypse.turns>0,"post-end survival continues in turns");
+assert.ok(Number.isFinite(apocalypse.civilization.population),"survivor population remains finite");
+const postSave=saveWorld(apocalypse);
+assert.equal(JSON.parse(stored).version,6,"new saves use v1.0 persistence format");
+const postLoad=loadWorld();
+assert.ok(postLoad.apocalypse?.active,"apocalypse state survives save and reload");
+assert.ok(postLoad.civilization.memory.length>0,"leader memory survives save and reload");
+
+// A healthy starting habitat should sustain humans without manual irrigation controls.
+const habitat = createWorld(5512);
+for(let i=0;i<80;i++) stepYear(habitat);
+assert.ok(habitat.civilization.population>0,"human communities survive the first 20 years in the default healthy habitat");
+assert.ok(habitat.civilization.memory.length>=20,"the autonomous leader records yearly decisions");

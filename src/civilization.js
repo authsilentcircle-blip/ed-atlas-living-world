@@ -6,21 +6,27 @@ const names=["Aru","Mira","Kelan","Sena","Tarin","Nima","Oren","Luma","Eren","Su
 const technologies=["stone tools","controlled fire","shelter building","fishing","crop cultivation","animal domestication","pottery","irrigation","writing","metallurgy","medicine","navigation","mechanics","electricity"];
 export function createCivilization(world){
  const r=seeded(world.seed^0xA71A5),sites=[];
- for(let y=5;y<54;y++)for(let x=5;x<85;x++){const i=y*90+x;if(world.elevation[i]>.46&&world.elevation[i]<.78&&world.water[i]>.08&&world.fertility[i]>.35)sites.push({x,y,score:world.water[i]+world.fertility[i]});}
+ for(let y=5;y<54;y++)for(let x=5;x<85;x++){const i=y*90+x;if(world.elevation[i]>.46&&world.elevation[i]<.82&&world.fertility[i]>.48)sites.push({x,y,score:world.water[i]*.8+world.fertility[i]+(1-world.elevation[i])*.2});}
+ if(!sites.length){for(let y=5;y<54;y++)for(let x=5;x<85;x++){const i=y*90+x;if(world.elevation[i]>.44)sites.push({x,y,score:world.fertility[i]+world.water[i]});}}
  sites.sort((a,b)=>b.score-a.score);const chosen=[];
  for(const p of sites){if(chosen.every(q=>Math.hypot(p.x-q.x,p.y-q.y)>13)){chosen.push(p);if(chosen.length===3)break;}}
- const settlements=chosen.map((p,i)=>({id:i+1,name:pick(names,r)+" "+["Valley","Hearth","River"][i],x:p.x,y:p.y,population:24+Math.floor(r()*16),food:65+r()*25,housing:35,prosperity:.35,faith:pick(["ancestral customs","river tradition","sky watchers"],r),culture:pick(["weavers","storytellers","builders"],r)}));
- return {population:settlements.reduce((n,s)=>n+s.population,0),settlements,technology:0,discoveries:[],history:[],leader:{name:"Aru",title:"First Steward",mood:"curious",lastDecision:"The first settlement has been founded.",policy:"balanced"},lastYear:world.year};
+ const settlements=chosen.map((p,i)=>({id:i+1,name:pick(names,r)+" "+["Valley","Hearth","River"][i],x:p.x,y:p.y,population:65+Math.floor(r()*30),food:130+r()*50,housing:70,prosperity:.35,faith:pick(["ancestral customs","river tradition","sky watchers"],r),culture:pick(["weavers","storytellers","builders"],r)}));
+ return {population:settlements.reduce((n,s)=>n+s.population,0),settlements,technology:0,discoveries:[],history:[],memory:[],leader:{name:"Aru",title:"First Steward",mood:"curious",lastDecision:"The first settlement has been founded.",policy:"balanced"},lastYear:world.year};
 }
 export function civilizationStats(c){return {population:c.settlements.reduce((n,s)=>n+s.population,0),settlements:c.settlements.length,food:Math.round(c.settlements.reduce((n,s)=>n+s.food,0)),technology:c.technology,discoveries:c.discoveries.length};}
 export function stepCivilization(world){
  const c=world.civilization;if(!c)return;const r=seeded((world.seed+world.year*7919+c.population*13)>>>0);
  for(const s of c.settlements){
-  const i=s.y*90+s.x,land=world.plants[i]||0,water=world.water[i]||0;
-  const harvest=Math.max(.05,Math.min(1.4,(land*1.2+water*.22)*world.params.fertility/60));
-  s.food=Math.max(0,s.food+harvest*9-s.population*(.24+(world.season===3?.06:0)));
+  let land=0,water=0,count=0;
+  for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){
+   const x=Math.max(0,Math.min(89,s.x+dx)),y=Math.max(0,Math.min(58,s.y+dy)),j=y*90+x;
+   land+=world.plants[j]||0;water+=world.water[j]||0;count++;
+  }
+  land/=count;water/=count;
+  const harvest=Math.max(.2,Math.min(2.2,(land*1.35+water*.32)*(world.params.fertility/65)*(world.params.rainfall/70)));
+  s.food=Math.min(900,Math.max(0,s.food+harvest*s.population*.36-s.population*(.22+(world.season===3?.04:0))));
   const health=clamp(s.food/Math.max(1,s.population*1.8))*clamp(.45+water);
-  const births=Math.floor(s.population*(.018+.012*health)),deaths=Math.max(0,Math.floor(s.population*(.009+.035*(1-health))));
+  const births=Math.floor(s.population*(.018+.015*health)),deaths=Math.max(0,Math.floor(s.population*(.006+.025*(1-health))));
   s.population=Math.max(0,s.population+births-deaths);
   s.housing=Math.min(100,s.housing+Math.max(0,s.population-s.housing)*.08);
   s.prosperity=clamp(s.prosperity+(s.food/Math.max(1,s.population)>.8?.025:-.035)+(s.housing<s.population*.45?-.02:.01));
@@ -35,6 +41,7 @@ export function stepCivilization(world){
   if(world.elevation[y*90+x]>.44){c.settlements.push({id:Math.max(...c.settlements.map(s=>s.id))+1,name:pick(names,r)+" Camp",x,y,population:12,food:30,housing:12,prosperity:.3,faith:p.faith,culture:"pioneers"});world.events.unshift({year:world.year,message:"A new human settlement has formed beyond "+p.name+"."});}
  }
  c.population=c.settlements.reduce((n,s)=>n+s.population,0);c.history.push({year:world.year,population:c.population,settlements:c.settlements.length,technology:c.technology});if(c.history.length>180)c.history.shift();c.lastYear=world.year;
+ autonomousLeader(world);
 }
 export function applyLeaderDirective(world,d){
  const c=world.civilization;if(!c||!d)return false;
@@ -51,3 +58,29 @@ export function applyLeaderDirective(world,d){
 }
 export function leaderContext(world){
  const c=world.civilization;return {year:world.year,season:["Spring","Summer","Autumn","Winter"][world.season],ecology:{plants:+(world.plants.reduce((a,b)=>a+b,0)/world.plants.length).toFixed(3),water:+(world.water.reduce((a,b)=>a+b,0)/world.water.length).toFixed(3),temperature:world.params.temperature,rainfall:world.params.rainfall},civilization:{population:c.population,settlements:c.settlements.length,technology:c.technology},settlements:c.settlements.map(s=>({name:s.name,population:s.population,food:Math.round(s.food),culture:s.culture})),discoveries:c.discoveries.map(d=>d.name),policy:c.leader.policy};}
+
+const remember=(c,entry)=>{c.memory=c.memory||[];c.memory.push({...entry,sequence:c.memory.length+1});if(c.memory.length>2000)c.memory.splice(0,c.memory.length-2000);};
+export function autonomousLeader(world){
+ const c=world.civilization;if(!c||!c.settlements.length)return;
+ const totalFood=c.settlements.reduce((n,s)=>n+s.food,0),pop=c.population;
+ const water=world.water.reduce((a,b)=>a+b,0)/world.water.length;
+ let action="research",policy="knowledge",reason="Invest in knowledge while resources allow.";
+ if(world.apocalypse?.active){
+   const survivors=c.settlements.filter(s=>s.population>0);
+   if(totalFood<Math.max(20,pop*.7)){action="store_food";policy="food-first";reason="Ration and secure every remaining food reserve.";}
+   else if(survivors.some(s=>s.housing<s.population*.7)){action="build_housing";policy="conservation";reason="Shelter survivors against the continuing catastrophe.";}
+   else if(water<.12){action="protect_forest";policy="conservation";reason="Protect watersheds and the last living land.";}
+   else {action="plant_crops";policy="food-first";reason="Restart cultivation on the safest surviving ground.";}
+ }else if(world.year>=2900){
+   action=totalFood<pop*1.4?"store_food":"build_housing";policy="conservation";
+   reason="Prepare food stores and protected shelters for the prophesied year 3000.";
+ }else if(totalFood<pop*1.1){action="plant_crops";policy="food-first";reason="Food reserves are low; expand cultivation.";}
+ else if(c.settlements.some(s=>s.housing<s.population*.55)){action="build_housing";policy="growth";reason="Expand shelter before population pressure rises.";}
+ else if(c.technology<technologies.length){action="research";policy="knowledge";reason="Advance practical knowledge for future generations.";}
+ else {action="protect_forest";policy="conservation";reason="Maintain the living systems that sustain the settlements.";}
+ applyLeaderDirective(world,{action,policy,mood:world.apocalypse?.active?"determined":"focused",reason});
+ remember(c,{year:world.year,type:"leader_decision",action,reason,population:c.population,apocalypse:!!world.apocalypse?.active});
+}
+export function rememberWorldEvent(world,message){
+ const c=world.civilization;if(!c)return;remember(c,{year:world.year,type:"world_event",message:String(message).slice(0,300)});
+}
