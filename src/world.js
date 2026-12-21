@@ -370,7 +370,7 @@ export function startNextWorld(previous) {
   if(home){home.name="Survivors' Refuge";home.population=survivors;home.food=Math.max(60,survivors*3);home.housing=Math.max(20,Math.ceil(survivors*1.2));home.culture="rebuilders";}
   c.population=survivors;
   const keptTech=Math.floor((old.technology||0)/2);
-  c.technology=keptTech;c.discoveries=(old.discoveries||[]).slice(0,keptTech).map(d=>({year:1,name:d.name,remembered:true}));
+  c.technology=keptTech;c.keptTechnology=keptTech;c.discoveries=(old.discoveries||[]).slice(0,keptTech).map(d=>({year:1,name:d.name,remembered:true}));
   c.lessons=lessons;
   c.memory=(old.memory||[]).slice(-10000);
   c.leader={...(old.leader||c.leader),title:"Immortal Steward",lastDecision:"The survivors begin again. Lesson remembered: "+lessons.latest};
@@ -384,7 +384,7 @@ function beginApocalypse(world){
  const c=world.civilization;world.apocalypse={active:true,stage:"the great flood",turns:0,impactCount:0,startedAt:END_YEAR,casualties:0,causes:{flood:0,impacts:0,starvation:0},records:[]};
  const before=c.population;let survivors=0;
  // Settlements that stockpiled food and built shelter beforehand lose far fewer people.
- for(const s of c.settlements){const prep=.18*clamp(s.food/Math.max(1,s.population*2))+.14*clamp(s.housing/Math.max(1,s.population));s.population=Math.max(0,Math.floor(s.population*(.2+prep)));s.food*=.45;s.housing*=.7;survivors+=s.population;}
+ for(const s of c.settlements){const tech=c.technology||0;const prep=.18*clamp(s.food/Math.max(1,s.population*2))+.14*clamp(s.housing/Math.max(1,s.population))+(tech>=22?.12:0)+(tech>=24?.1:0);s.population=Math.max(0,Math.floor(s.population*(.2+prep)));s.food*=.45;s.housing*=.7;survivors+=s.population;}
  c.population=survivors;world.apocalypse.casualties=before-survivors;world.apocalypse.causes.flood=before-survivors;
  protectSurvivors(world);
  for(let i=0;i<world.water.length;i++){if(world.elevation[i]<.66)world.water[i]=Math.min(1,world.water[i]+.72);if(world.elevation[i]>.78)world.water[i]=Math.max(0,world.water[i]-.08);world.plants[i]*=.48;world.grazers[i]*=.4;world.predators[i]*=.5;}
@@ -398,7 +398,7 @@ function stepApocalypse(world){
   a.stage="meteor winter";a.impactCount++;
   const rng=mulberry32((world.seed+a.turns*104729)>>>0);let destroyed=0;
   for(let i=0;i<world.plants.length;i++)if(world.elevation[i]>.43&&rng()<.13){world.plants[i]*=.08;world.water[i]*=.72;world.soilNutrients[i]*=.8;destroyed++;}
-  for(const s of c.settlements){if(rng()<.38){const shelter=clamp(s.housing/Math.max(1,s.population));const loss=Math.floor(s.population*(.22-.12*shelter));s.population-=loss;a.casualties+=loss;a.causes=a.causes||{flood:0,impacts:0,starvation:0};a.causes.impacts+=loss;s.food*=.72;}}
+  for(const s of c.settlements){if(rng()<.38){const shelter=clamp(s.housing/Math.max(1,s.population));const defense=(c.technology||0)>=23?.5:1;const loss=Math.floor(s.population*(.22-.12*shelter)*defense);s.population-=loss;a.casualties+=loss;a.causes=a.causes||{flood:0,impacts:0,starvation:0};a.causes.impacts+=loss;s.food*=.72;}}
   const msg="Meteor impact "+a.impactCount+": fire, dust and crop failure devastate the remaining land.";
   logEvent(world,msg);rememberWorldEvent(world,msg);
  }

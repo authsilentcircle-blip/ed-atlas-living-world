@@ -5,7 +5,20 @@ const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
 const pick=(a,r)=>a[Math.floor(r()*a.length)];
 function seeded(seed){let x=(seed>>>0)||1;return()=>{x+=0x6D2B79F5;let t=x;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296;};}
 const names=["Aru","Mira","Kelan","Sena","Tarin","Nima","Oren","Luma","Eren","Suri","Kael","Amaya","Ilan","Rhea","Dara","Kiro","Mina","Tarek","Nuri","Asha"];
-const technologies=["stone tools","controlled fire","shelter building","fishing","crop cultivation","animal domestication","pottery","irrigation","writing","metallurgy","medicine","navigation","mechanics","electricity"];
+// v1.5: the tree continues past electricity to a Kardashev Type II civilization (a Dyson swarm).
+export const technologies=["stone tools","controlled fire","shelter building","fishing","crop cultivation","animal domestication","pottery","irrigation","writing","metallurgy","medicine","navigation","mechanics","electricity",
+ "combustion engines","computing","nuclear power","spaceflight","global renewable grid","artificial intelligence","fusion power","orbital habitats","asteroid mining","dyson swarm"];
+export const TYPE_ONE_TECH=technologies.indexOf("fusion power")+1, TYPE_TWO_TECH=technologies.length;
+// Kardashev rating: 0 → 1 across the pre-space tree, 1 → 2 from fusion power to the Dyson swarm.
+export function kardashev(tech){tech=Math.max(0,Math.min(TYPE_TWO_TECH,tech||0));return tech<=TYPE_ONE_TECH?tech/TYPE_ONE_TECH:1+(tech-TYPE_ONE_TECH)/(TYPE_TWO_TECH-TYPE_ONE_TECH);}
+export const kardashevLabel=tech=>{const k=kardashev(tech);return "Type "+(k>=2?"II":k>=1?"I":"0")+" ("+k.toFixed(2)+")";};
+// Pace: each technology has an earliest year so the full tree lands around year 85, just before
+// the year-100 end. Knowledge remembered from a previous world shortens the schedule.
+export const techReadyYear=(i,kept=0)=>Math.floor(i*3.7*(1-Math.min(12,kept)/48));
+const discover=(world,c)=>{if(c.technology>=technologies.length)return null;if(world.year<techReadyYear(c.technology,c.keptTechnology||0))return null;const name=technologies[c.technology++];c.discoveries.push({year:world.year,name});
+ if(c.technology===TYPE_ONE_TECH)world.events.unshift({year:world.year,message:"TYPE I CIVILIZATION: humanity now commands the energy of its whole planet."});
+ if(c.technology===TYPE_TWO_TECH)world.events.unshift({year:world.year,message:"TYPE II CIVILIZATION: a Dyson swarm now harvests the energy of the Sun."});
+ return name;};
 export function createCivilization(world){
  const r=seeded(world.seed^0xA71A5),sites=[];
  for(let y=5;y<54;y++)for(let x=5;x<85;x++){const i=y*90+x;if(world.elevation[i]>.46&&world.elevation[i]<.82&&world.fertility[i]>.48)sites.push({x,y,score:world.water[i]*.8+world.fertility[i]+(1-world.elevation[i])*.2});}
@@ -37,7 +50,7 @@ export function stepCivilization(world){
  }
  c.population=c.settlements.reduce((n,s)=>n+s.population,0);
  if(c.population>70&&c.settlements.some(s=>s.food>25)&&c.technology<technologies.length&&r()<(.12+c.settlements.length*.025)){
-  const name=technologies[c.technology++];c.discoveries.push({year:world.year,name});remember(c,{year:world.year,type:"discovery",name});world.events.unshift({year:world.year,message:"Human discovery: "+name+"."});
+  const name=discover(world,c);if(name){remember(c,{year:world.year,type:"discovery",name});world.events.unshift({year:world.year,message:"Human discovery: "+name+"."});}
  }
  if(c.population>110&&c.settlements.length<6&&r()<.18){
   const p=c.settlements.slice().sort((a,b)=>b.population-a.population)[0],x=Math.max(4,Math.min(85,p.x+Math.floor(r()*19)-9)),y=Math.max(4,Math.min(54,p.y+Math.floor(r()*17)-8));
@@ -52,7 +65,7 @@ export function applyLeaderDirective(world,d){
  if(d.action==="plant_crops"){for(const s of c.settlements){const i=s.y*90+s.x;world.plants[i]=Math.min(1,world.plants[i]+.18);s.food+=8;}}
  else if(d.action==="build_housing"){for(const s of c.settlements){ensureEconomy(world,s);s.stock.planks+=6;s.stock.stone+=3;if(!s.project)s.project={type:"house",progress:0,supplied:false};s.project.progress+=2;s.food=Math.max(0,s.food-4);}}
  else if(d.action==="store_food"){for(const s of c.settlements)s.food+=12;}
- else if(d.action==="research"){const tech=["stone tools","controlled fire","shelter building","fishing","crop cultivation","animal domestication","pottery","irrigation","writing","metallurgy","medicine","navigation","mechanics","electricity"];if(c.technology<tech.length){const name=tech[c.technology++];c.discoveries.push({year:world.year,name});}}
+ else if(d.action==="research"){const name=discover(world,c);if(name)remember(c,{year:world.year,type:"discovery",name});}
  else if(d.action==="protect_forest"){for(const s of c.settlements){const i=s.y*90+s.x;world.plants[i]=Math.min(1,world.plants[i]+.08);}}
  else if(d.action==="celebrate"){for(const s of c.settlements)s.prosperity=clamp(s.prosperity+.08);}
  else return false;
@@ -75,7 +88,7 @@ export function leaderContext(world){
    temperature:world.params.temperature,
    rainfall:world.params.rainfall
   },
-  civilization:{population:c.population,settlements:c.settlements.length,technology:c.technology},
+  civilization:{population:c.population,settlements:c.settlements.length,technology:c.technology,maxTechnology:technologies.length,kardashev:+kardashev(c.technology).toFixed(2),goal:"Reach Type II (Dyson swarm) before year 100"},
   settlements:c.settlements.map(settlement=>({name:settlement.name,population:settlement.population,food:Math.round(settlement.food),housing:Math.round(settlement.housing),culture:settlement.culture,economy:settlement.stock?economySummary(settlement):null})),
   discoveries:c.discoveries.map(discovery=>discovery.name),
   policy:c.leader.policy,

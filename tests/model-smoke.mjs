@@ -4,7 +4,7 @@ import {
   createWorld, stepYear, getStats, triggerEvent, saveWorld, loadWorld, startNextWorld, MIN_SURVIVORS
 } from "../src/world.js";
 import { runPairedExperiment, runReplicatedExperiment } from "../src/experiments.js";
-import { civilizationStats, applyLeaderDirective, leaderContext } from "../src/civilization.js";
+import { civilizationStats, applyLeaderDirective, leaderContext, technologies, kardashev } from "../src/civilization.js";
 
 const first = createWorld(1234);
 const second = createWorld(1234);
@@ -211,4 +211,15 @@ assert.match(geminiUi, /generationConfig: \{ maxOutputTokens \}/,
   assert.equal(reloaded.civilization.settlements[0].agents.length, s1.agents.length, "worker crews survive save and reload");
   stepYear(reloaded);
   console.log("ATLAS v1.3 economy tests passed", summary);
+}
+
+// v1.5: the tech tree reaches a Kardashev Type II civilization before the year-100 end.
+{
+  const race=createWorld(4242);
+  while(race.year<100)stepYear(race);
+  assert.equal(technologies.length,24,"tech tree runs to the Dyson swarm");
+  assert.equal(race.civilization.technology,24,"civilization reaches Type II before year 100");
+  assert.equal(kardashev(race.civilization.technology),2,"Kardashev rating reaches 2");
+  assert.ok(race.civilization.population>=MIN_SURVIVORS,"people survive the end");
+  console.log("ATLAS v1.5 Type II tests passed",{tech:race.civilization.technology,population:race.civilization.population});
 }

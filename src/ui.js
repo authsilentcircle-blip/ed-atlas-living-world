@@ -1,7 +1,7 @@
 import { getStats, seasonName } from "./world.js";
 import { runPairedExperiment, runReplicatedExperiment } from "./experiments.js";
 import { renderWorld, renderHistory, renderWildlife, renderCivilization } from "./render.js";
-import { civilizationStats, applyLeaderDirective, leaderContext } from "./civilization.js";
+import { civilizationStats, applyLeaderDirective, leaderContext, technologies, kardashevLabel } from "./civilization.js";
 import { economySummary, settlementNeeds, foodCapacity, ROLES } from "./economy.js";
 
 const $ = id => document.getElementById(id);
@@ -39,7 +39,7 @@ export function createUI(getWorld, actions) {
     const people = civilizationStats(world.civilization);
     $("human-population").textContent = people.population.toLocaleString("en-IN");
     $("human-settlements").textContent = String(people.settlements);
-    $("human-tech").textContent = String(people.technology);
+    $("human-tech").textContent = people.technology+"/"+technologies.length+" · "+kardashevLabel(people.technology);
     $("human-discoveries").textContent = world.civilization.discoveries.slice(-3).map(d => d.name).join(" · ") || "Awaiting discovery";
     $("leader-name").textContent = world.civilization.leader.name + " · " + world.civilization.leader.title;
     $("leader-mood").textContent = world.civilization.leader.mood;
@@ -243,7 +243,7 @@ export function createUI(getWorld, actions) {
     setKeyStatus("Immortal AI is reviewing this world and its memories…");
     try {
       const context = leaderContext(world);
-      const prompt = "You are the same immortal AI steward across every ATLAS world cycle. You live alongside humanity, make practical decisions for its survival, and remember previous worlds. Learn from earlier failures and successes; do not repeat recorded harmful decisions. After the year-100 catastrophe a small band of survivors always remains and rebuilds from year 1; your memory survives. Read lessonsFromPastWorlds and pastWorlds and avoid what killed people before. Choose exactly one action from plant_crops, build_housing, store_food, research, protect_forest, celebrate. Choose policy from balanced, food-first, growth, knowledge, conservation. Return ONLY JSON with keys action, policy, mood, reason. Keep reason under 160 characters. Current world and memory: " + JSON.stringify(context);
+      const prompt = "You are the same immortal AI steward across every ATLAS world cycle. You live alongside humanity, make practical decisions for its survival, and remember previous worlds. Learn from earlier failures and successes; do not repeat recorded harmful decisions. After the year-100 catastrophe a small band of survivors always remains and rebuilds from year 1; your memory survives. Read lessonsFromPastWorlds and pastWorlds and avoid what killed people before. Goal: reach a Kardashev Type II civilization (Dyson swarm) before year 100 while keeping people alive. Choose exactly one action from plant_crops, build_housing, store_food, research, protect_forest, celebrate. Choose policy from balanced, food-first, growth, knowledge, conservation. Return ONLY JSON with keys action, policy, mood, reason. Keep reason under 160 characters. Current world and memory: " + JSON.stringify(context);
       const raw = await geminiGenerate(key, prompt, 220), match = raw.match(/\{[\s\S]*\}/);
       const directive = JSON.parse(match ? match[0] : raw);
       if (!applyLeaderDirective(getWorld(), directive)) throw new Error("Gemini replied, but its action was not supported by ATLAS.");
