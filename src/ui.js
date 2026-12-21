@@ -1,6 +1,7 @@
 import { getStats, seasonName } from "./world.js";
 import { runPairedExperiment, runReplicatedExperiment } from "./experiments.js";
 import { renderWorld, renderHistory, renderWildlife, renderCivilization } from "./render.js";
+import { createScene3D } from "./render3d.js";
 import { civilizationStats, applyLeaderDirective, leaderContext, technologies, kardashevLabel } from "./civilization.js";
 import { economySummary, settlementNeeds, foodCapacity, ROLES } from "./economy.js";
 
@@ -12,10 +13,18 @@ export function createUI(getWorld, actions) {
   const wildlifeCanvas = $("wildlife-canvas");
   const worldContext = worldCanvas.getContext("2d"), historyContext = historyCanvas.getContext("2d");
   const wildlifeContext = wildlifeCanvas.getContext("2d");
+  // v1.6: real-time 3D view; the 2D map stays as a fallback when WebGL is unavailable.
+  let scene3d = null;
+  try { scene3d = createScene3D(worldCanvas.parentElement, getWorld); } catch (error) { console.warn("3D view unavailable", error); }
+  if (scene3d) {
+    worldCanvas.parentElement.classList.add("is-3d");
+    const coord = $("coord-status"); if (coord) coord.textContent = "DRAG TO ORBIT · PINCH TO ZOOM";
+  }
   let visualSeason = getWorld().season, previousSeason = visualSeason, seasonChangedAt = 0;
 
   function drawWildlife(now = performance.now(), animate = getWorld().running, progress = 1) {
     const world = getWorld();
+    if (scene3d) { scene3d.setProgress(progress, animate); return; }
     if (world.season !== visualSeason) {
       previousSeason = visualSeason;
       visualSeason = world.season;
@@ -29,7 +38,7 @@ export function createUI(getWorld, actions) {
 
   function draw() {
     const world = getWorld(), stats = getStats(world);
-    renderWorld(worldContext, world);
+    if (scene3d) scene3d.update(world); else renderWorld(worldContext, world);
     renderHistory(historyContext, world.history);
     drawWildlife();
 

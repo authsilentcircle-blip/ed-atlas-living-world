@@ -1,8 +1,8 @@
-const CACHE = "atlas-v150";
+const CACHE = "atlas-v160";
 const ASSETS = [
   "./", "./index.html", "./styles.css", "./manifest.webmanifest",
   "./src/main.js", "./src/world.js", "./src/civilization.js", "./src/economy.js", "./src/experiments.js",
-  "./src/render.js", "./src/ui.js"
+  "./src/render.js", "./src/render3d.js", "./src/ui.js", "./src/vendor/three.module.min.js", "./src/vendor/OrbitControls.js"
 ];
 
 self.addEventListener("install", event => {

@@ -37,7 +37,7 @@ let terrainCache = { key: "", layer: null };
 const RGB = {};
 for (const k of ["deep", "shallows", "sand", "earth", "soil", "meadow", "forest"]) RGB[k] = rgb(C[k]);
 RGB.snow = rgb("#d8d6c5");
-function terrainLayer(w, seed) {
+export function terrainLayer(w, seed) {
   const key = seed + ":" + w.tick + ":" + w.year + ":" + w.season;
   if (terrainCache.key === key && terrainCache.layer) return terrainCache.layer;
   const { width, height } = CONFIG, S = TERRAIN_SCALE, rw = width * S, rh = height * S;
@@ -88,7 +88,7 @@ export function renderWorld(ctx,w){
  const shade=ctx.createLinearGradient(0,0,0,H);shade.addColorStop(0,"rgba(7,20,24,.01)");shade.addColorStop(1,"rgba(4,14,18,.18)");ctx.fillStyle=shade;ctx.fillRect(0,0,W,H);
 }
 
-function drawRiverNetworks(ctx, world, sx, sy) {
+export function drawRiverNetworks(ctx, world, sx, sy) {
   const { width, height } = CONFIG;
   ctx.save();
   ctx.lineCap = "round"; ctx.lineJoin = "round";

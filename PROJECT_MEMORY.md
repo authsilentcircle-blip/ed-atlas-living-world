@@ -4,6 +4,15 @@ Last updated: 2026-12-18
 Repository: https://github.com/authsilentcircle-blip/ed-atlas-living-world
 Live site: https://authsilentcircle-blip.github.io/ed-atlas-living-world/
 
+
+## v1.6.0 — 3D simulator view
+- New `src/render3d.js` renders the world in real-time 3D with Three.js r170 (vendored in `src/vendor/`, MIT licence, works offline).
+- Heightfield terrain (smoothed display copy of elevation) textured with the shaded-relief map and rivers; diorama base; translucent water volume that rises during the Great Flood.
+- Instanced trees (seasonal colours, snow), grazers, predators and worker agents; settlements with walls, keep, houses, granaries, workshops, fields, quarries, mines, scaffolding and roads.
+- Architecture evolves with tech tiers: huts → medieval → industrial → modern towers → futuristic glowing towers. Spaceflight adds a launch pad with repeating rocket launches; renewable grid adds wind turbines; fusion adds a glowing dome; orbital habitats float above the world; the Dyson swarm orbits the sun.
+- Disasters: flood rain, meteor strikes with impact flashes, ash and dark skies; winter snow.
+- Camera: drag to orbit, pinch/scroll to zoom, buttons for View reset, Orbit, Capital and Ground. Falls back to the 2D map if WebGL is unavailable.
+
 ## Purpose
 Durable handoff for every future ATLAS session. Read before coding and update whenever work, decisions, release status, bugs, or next steps change. Never rely on chat history alone.
 

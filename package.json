@@ -1,9 +1,9 @@
 {
   "name": "atlas-living-world",
   "private": true,
-  "version": "1.5.0",
+  "version": "1.6.0",
   "type": "module",
   "scripts": {
-    "test": "node --check src/render.js && node --check src/ui.js && node --check src/main.js && node --check src/world.js && node --check src/civilization.js && node --check src/experiments.js && node --check src/economy.js && node tests/model-smoke.mjs"
+    "test": "node --check src/render.js && node --check src/render3d.js && node --check src/ui.js && node --check src/main.js && node --check src/world.js && node --check src/civilization.js && node --check src/experiments.js && node --check src/economy.js && node tests/model-smoke.mjs"
   }
 }

@@ -1,5 +1,7 @@
 # ATLAS — Living World Lab
 
+**v1.6.0:** the world is now a real-time 3D simulator (drag to orbit, pinch to zoom).
+
 Version 1.0.1 · Static mobile-first browser application · No runtime dependencies · Optional Gemini API key.
 
 ATLAS is an experimental spatial ecosystem and civilization simulator. Its Earth-like baseline runs automatically; optional disasters and experiments let you explore how the living planet responds.

@@ -78,3 +78,14 @@
 .chip{font-size:.72rem;padding:3px 7px;border-radius:999px;background:rgba(255,255,255,.06);color:#f3e7cb;display:inline-flex;align-items:center;gap:5px}
 .chip i{width:8px;height:8px;border-radius:2px;display:inline-block}
 @media (max-width:560px){.economy-stock{grid-template-columns:repeat(2,minmax(0,1fr))}.economy-row{grid-template-columns:1fr}}
+/* v1.6 — 3D simulator view */
+.canvas-wrap.is-3d #world-canvas,.canvas-wrap.is-3d #wildlife-canvas{display:none}
+.canvas-wrap.is-3d:after{display:none}
+#world-3d{display:block;touch-action:none;cursor:grab;outline:none}
+#world-3d:active{cursor:grabbing}
+.labels-3d{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:2}
+.labels-3d span{position:absolute;left:0;top:0;white-space:nowrap;background:rgba(5,17,19,.82);border:1px solid #e7c994;color:#fff0cf;font:700 10px system-ui;padding:3px 7px;border-radius:5px;will-change:transform}
+.view-controls{position:absolute;top:9px;right:9px;display:flex;gap:5px;z-index:4;flex-wrap:wrap;justify-content:flex-end}
+.view-controls button{background:rgba(7,19,26,.78);border:1px solid #3b5c66;color:#d9e8e3;font-size:10px;font-weight:650;padding:6px 9px;border-radius:6px;backdrop-filter:blur(4px)}
+.view-controls button.on{background:var(--mint);color:#082017;border-color:var(--mint)}
+@media(max-width:600px){.view-controls button{padding:6px 7px;font-size:9px}.labels-3d span{font-size:9px}}
