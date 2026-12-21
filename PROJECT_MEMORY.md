@@ -40,6 +40,7 @@ ATLAS is a free, mobile-first living-world and civilization simulator hosted on 
 - PROJECT_MEMORY.md: durable project handoff.
 
 ## Release history
+- v1.4.0 (2026-12-21): world ends at year 100 (END_YEAR). Disasters never wipe out humanity: at least MIN_SURVIVORS=12 always survive in a refuge. Preparation (food per person, housing) reduces flood and meteor losses. Deaths are tracked by cause (flood/impacts/starvation). startNextWorld starts the next cycle with the survivors (12–60) in one "Survivors' Refuge", keeps half the technologies, and stores civilization.lessons (prepYears grows +5 per cycle up to 40; foodBuffer/shelterBuffer rise for the worst cause). The autonomous leader and the Gemini prompt use those lessons. Tech tree still caps at 14 (electricity); extending it is a possible next step. The Lovable AI backend (project ATLAS Immortal Steward) is unfinished because credits ran out; client wiring for it is not in the repo.
 - v0.2: ecosystem simulator, terrain, water, climate, vegetation, wildlife, save/load and PWA.
 - v0.3: spatial soil nutrients, detritus and decomposition.
 - v0.4: paired controlled experiments.

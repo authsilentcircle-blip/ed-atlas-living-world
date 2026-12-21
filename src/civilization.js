@@ -79,6 +79,8 @@ export function leaderContext(world){
   settlements:c.settlements.map(settlement=>({name:settlement.name,population:settlement.population,food:Math.round(settlement.food),housing:Math.round(settlement.housing),culture:settlement.culture,economy:settlement.stock?economySummary(settlement):null})),
   discoveries:c.discoveries.map(discovery=>discovery.name),
   policy:c.leader.policy,
+  lessonsFromPastWorlds:c.lessons?{cycle:(c.lessons.cycles||0)+1,prepareFromYear:100-c.lessons.prepYears,notes:c.lessons.notes}:null,
+  pastWorlds:(world.legacyArchive||[]).slice(-5),
   apocalypse:world.apocalypse?{active:!!world.apocalypse.active,stage:world.apocalypse.stage,turns:world.apocalypse.turns,impacts:world.apocalypse.impactCount}:null,
   memory:{
    archiveEntries:archive.length,
@@ -98,17 +100,20 @@ export function autonomousLeader(world){
  const totalFood=c.settlements.reduce((n,s)=>n+s.food,0),pop=c.population;
  const water=world.water.reduce((a,b)=>a+b,0)/world.water.length;
  let action="research",policy="knowledge",reason="Invest in knowledge while resources allow.";
+ const L={prepYears:10,foodBuffer:0,shelterBuffer:0,...(c.lessons||{})};
  if(world.apocalypse?.active){
    const survivors=c.settlements.filter(s=>s.population>0);
    if(totalFood<Math.max(20,pop*.7)){action="store_food";policy="food-first";reason="Ration and secure every remaining food reserve.";}
    else if(survivors.some(s=>s.housing<s.population*.7)){action="build_housing";policy="conservation";reason="Shelter survivors against the continuing catastrophe.";}
    else if(water<.12){action="protect_forest";policy="conservation";reason="Protect watersheds and the last living land.";}
    else {action="plant_crops";policy="food-first";reason="Restart cultivation on the safest surviving ground.";}
- }else if(world.year>=2900){
-   action=totalFood<pop*1.4?"store_food":"build_housing";policy="conservation";
-   reason="Prepare food stores and protected shelters for the prophesied year 100.";
- }else if(totalFood<pop*1.1){action="plant_crops";policy="food-first";reason="Food reserves are low; expand cultivation.";}
- else if(c.settlements.some(s=>s.housing<s.population*.55)){action="build_housing";policy="growth";reason="Expand shelter before population pressure rises.";}
+ }else if(world.year>=100-L.prepYears){
+   // Preparation window grows each cycle; targets rise for whatever killed people last time.
+   const needFood=totalFood<pop*(1.4+L.foodBuffer),needShelter=c.settlements.some(s=>s.housing<s.population*(.8+L.shelterBuffer));
+   action=needFood?"store_food":needShelter?"build_housing":"store_food";policy="conservation";
+   reason=L.latest?("Remembering the last world: "+L.latest).slice(0,200):"Prepare food stores and protected shelters for the prophesied year 100.";
+ }else if(totalFood<pop*(1.1+L.foodBuffer*.4)){action="plant_crops";policy="food-first";reason="Food reserves are low; expand cultivation.";}
+ else if(c.settlements.some(s=>s.housing<s.population*(.55+L.shelterBuffer*.5))){action="build_housing";policy="growth";reason="Expand shelter before population pressure rises.";}
  else if(c.technology<technologies.length){action="research";policy="knowledge";reason="Advance practical knowledge for future generations.";}
  else {action="protect_forest";policy="conservation";reason="Maintain the living systems that sustain the settlements.";}
  applyLeaderDirective(world,{action,policy,mood:world.apocalypse?.active?"determined":"focused",reason});

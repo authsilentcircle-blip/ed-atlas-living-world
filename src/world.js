@@ -7,6 +7,17 @@ export const CONFIG = Object.freeze({
   initialPlants: 0.66, initialGrazers: 0.052, initialPredators: 0.013
 });
 const clamp = (v, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, v));
+// v1.4: the world ends at END_YEAR, but humanity is never wiped out — a refuge band always survives.
+export const END_YEAR = 100, MIN_SURVIVORS = 12;
+function protectSurvivors(world){
+ const c=world.civilization,a=world.apocalypse;if(!c||!c.settlements.length)return;
+ let total=c.settlements.reduce((n,s)=>n+s.population,0);
+ if(total>=MIN_SURVIVORS)return;
+ const refuge=c.settlements.slice().sort((x,y)=>(y.housing+y.food)-(x.housing+x.food))[0];
+ const saved=MIN_SURVIVORS-total;refuge.population+=saved;refuge.food=Math.max(refuge.food,MIN_SURVIVORS*1.5);
+ if(a){a.casualties=Math.max(0,a.casualties-saved);if(!a.refugeLogged){a.refugeLogged=true;const msg="A small band of survivors endures in "+refuge.name+". Humanity will rebuild.";logEvent(world,msg);rememberWorldEvent(world,msg);}}
+ c.population=c.settlements.reduce((n,s)=>n+s.population,0);
+}
 
 function mulberry32(seed) {
   return () => {
@@ -72,7 +83,7 @@ function neighbours(i, width, height) {
 const seasonalFactor = season => [1.12, 1, .78, .55][season];
 
 export function stepYear(world) {
-  if(world.year>=100){stepApocalypse(world);return getStats(world);}
+  if(world.year>=END_YEAR){stepApocalypse(world);return getStats(world);}
   const { width, height } = CONFIG, n = width * height, p = world.params;
   const season = world.season, rain = clamp(p.rainfall / 100);
   const temp = p.temperature, landFertility = clamp(p.fertility / 100);
@@ -179,7 +190,7 @@ export function stepYear(world) {
   const stats = getStats(world);
   world.tick++;
   world.season = (world.season + 1) % 4;
-  if (world.season === 0) { world.year=Math.min(100,world.year+1); stepCivilization(world); if(world.year===100&&!world.apocalypse)beginApocalypse(world); }
+  if (world.season === 0) { world.year=Math.min(END_YEAR,world.year+1); stepCivilization(world); if(world.year===END_YEAR&&!world.apocalypse)beginApocalypse(world); }
   if(!world.apocalypse)stepSettlementLife(world);
   stats.year = world.year;
   world.pressure = clamp(
@@ -332,26 +343,53 @@ export function loadWorld() {
 
 export const seasonName = ["SPRING", "SUMMER", "AUTUMN", "WINTER"];
 
+// v1.4: the next cycle begins with the survivors of the last one, who keep part of their
+// knowledge and carry concrete lessons that change how the leader prepares next time.
+export function learnLessons(previous){
+ const old=previous.civilization||{},prev=old.lessons||{prepYears:10,foodBuffer:0,shelterBuffer:0,cycles:0,notes:[]};
+ const causes=previous.apocalypse?.causes||{flood:0,impacts:0,starvation:0};
+ const worst=Object.entries(causes).sort((a,b)=>b[1]-a[1])[0]||["flood",0];
+ const l={prepYears:Math.min(40,prev.prepYears+5),foodBuffer:prev.foodBuffer,shelterBuffer:prev.shelterBuffer,cycles:(prev.cycles||0)+1,notes:(prev.notes||[]).slice(-9),worstCause:worst[0]};
+ let note;
+ if(worst[0]==="starvation"){l.foodBuffer=Math.min(2.5,l.foodBuffer+.5);note="Hunger killed most survivors: store much more food before the end.";}
+ else if(worst[0]==="impacts"){l.shelterBuffer=Math.min(.6,l.shelterBuffer+.15);note="Meteor impacts killed most people: build stronger shelter earlier.";}
+ else {l.foodBuffer=Math.min(2.5,l.foodBuffer+.25);l.shelterBuffer=Math.min(.6,l.shelterBuffer+.1);note="The flood took most lives: prepare food and shelter earlier.";}
+ l.notes.push("Cycle "+l.cycles+": "+note);l.latest=note;
+ return l;
+}
 export function startNextWorld(previous) {
   const old = previous.civilization || {}, archive = (previous.legacyArchive || []).slice();
-  archive.push({cycle:archive.length+1,endedAtYear:previous.year,apocalypseTurns:previous.apocalypse?.turns||0,finalPopulation:old.population||0,settlements:(old.settlements||[]).length,technology:old.technology||0,lesson:old.population>0?"Humanity survived; preserve food, shelter and ecological resilience.":"Humanity was lost; prioritize food security, housing and ecosystem protection earlier."});
+  const survivors=Math.max(MIN_SURVIVORS,Math.min(60,old.population||0));
+  const lessons=learnLessons(previous);
+  archive.push({cycle:archive.length+1,endedAtYear:previous.year,apocalypseTurns:previous.apocalypse?.turns||0,finalPopulation:old.population||0,survivorsCarried:survivors,settlements:(old.settlements||[]).length,technology:old.technology||0,causes:previous.apocalypse?.causes||null,lesson:lessons.latest});
   const next=createWorld(); next.legacyArchive=archive.slice(-100);
-  next.civilization.memory=(old.memory||[]).slice(-10000);
-  next.civilization.leader={...(old.leader||next.civilization.leader),title:"Immortal Steward",lastDecision:"A new world has begun. The immortal archive survives."};
-  next.civilization.leader.lastGeminiYear=0;
-  next.events.unshift({year:1,message:"WORLD REBIRTH: Earth begins again. The immortal AI carries memories from "+archive.length+" previous cycle(s)."});
-  rememberWorldEvent(next,"A new world cycle began. Preserve lessons from all previous worlds.");
+  const c=next.civilization;
+  // A single refuge of survivors rebuilds; the other founding sites are left empty.
+  c.settlements=c.settlements.slice(0,1);
+  const home=c.settlements[0];
+  if(home){home.name="Survivors' Refuge";home.population=survivors;home.food=Math.max(60,survivors*3);home.housing=Math.max(20,Math.ceil(survivors*1.2));home.culture="rebuilders";}
+  c.population=survivors;
+  const keptTech=Math.floor((old.technology||0)/2);
+  c.technology=keptTech;c.discoveries=(old.discoveries||[]).slice(0,keptTech).map(d=>({year:1,name:d.name,remembered:true}));
+  c.lessons=lessons;
+  c.memory=(old.memory||[]).slice(-10000);
+  c.leader={...(old.leader||c.leader),title:"Immortal Steward",lastDecision:"The survivors begin again. Lesson remembered: "+lessons.latest};
+  c.leader.lastGeminiYear=0;
+  next.events.unshift({year:1,message:"WORLD REBIRTH: "+survivors+" survivors rebuild, remembering "+keptTech+" technologies. Lesson: "+lessons.latest});
+  rememberWorldEvent(next,"Cycle "+(lessons.cycles+1)+" began with "+survivors+" survivors. Lesson: "+lessons.latest);
   return next;
 }
 
 function beginApocalypse(world){
- const c=world.civilization;world.apocalypse={active:true,stage:"the great flood",turns:0,impactCount:0,startedAt:100,casualties:0,records:[]};
+ const c=world.civilization;world.apocalypse={active:true,stage:"the great flood",turns:0,impactCount:0,startedAt:END_YEAR,casualties:0,causes:{flood:0,impacts:0,starvation:0},records:[]};
  const before=c.population;let survivors=0;
- for(const s of c.settlements){s.population=Math.max(0,Math.floor(s.population*.32));s.food*=.45;s.housing*=.7;survivors+=s.population;}
- c.population=survivors;world.apocalypse.casualties=before-survivors;
+ // Settlements that stockpiled food and built shelter beforehand lose far fewer people.
+ for(const s of c.settlements){const prep=.18*clamp(s.food/Math.max(1,s.population*2))+.14*clamp(s.housing/Math.max(1,s.population));s.population=Math.max(0,Math.floor(s.population*(.2+prep)));s.food*=.45;s.housing*=.7;survivors+=s.population;}
+ c.population=survivors;world.apocalypse.casualties=before-survivors;world.apocalypse.causes.flood=before-survivors;
+ protectSurvivors(world);
  for(let i=0;i<world.water.length;i++){if(world.elevation[i]<.66)world.water[i]=Math.min(1,world.water[i]+.72);if(world.elevation[i]>.78)world.water[i]=Math.max(0,world.water[i]-.08);world.plants[i]*=.48;world.grazers[i]*=.4;world.predators[i]*=.5;}
- const msg="YEAR 100: THE GREAT FLOOD. The old world is broken. Humanity must survive with what remains.";
- logEvent(world,msg);rememberWorldEvent(world,msg);c.memory=c.memory||[];c.memory.push({year:100,type:"civilization_memory",message:"The Great Flood began. The leader remembers the lost world and must rebuild."});
+ const msg="YEAR "+END_YEAR+": THE GREAT FLOOD. The old world is broken. Humanity must survive with what remains.";
+ logEvent(world,msg);rememberWorldEvent(world,msg);c.memory=c.memory||[];c.memory.push({year:END_YEAR,type:"civilization_memory",message:"The Great Flood began. The leader remembers the lost world and must rebuild."});
 }
 function stepApocalypse(world){
  const a=world.apocalypse;if(!a){beginApocalypse(world);return;}
@@ -360,7 +398,7 @@ function stepApocalypse(world){
   a.stage="meteor winter";a.impactCount++;
   const rng=mulberry32((world.seed+a.turns*104729)>>>0);let destroyed=0;
   for(let i=0;i<world.plants.length;i++)if(world.elevation[i]>.43&&rng()<.13){world.plants[i]*=.08;world.water[i]*=.72;world.soilNutrients[i]*=.8;destroyed++;}
-  for(const s of c.settlements){if(rng()<.38){const loss=Math.floor(s.population*.18);s.population-=loss;a.casualties+=loss;s.food*=.72;}}
+  for(const s of c.settlements){if(rng()<.38){const shelter=clamp(s.housing/Math.max(1,s.population));const loss=Math.floor(s.population*(.22-.12*shelter));s.population-=loss;a.casualties+=loss;a.causes=a.causes||{flood:0,impacts:0,starvation:0};a.causes.impacts+=loss;s.food*=.72;}}
   const msg="Meteor impact "+a.impactCount+": fire, dust and crop failure devastate the remaining land.";
   logEvent(world,msg);rememberWorldEvent(world,msg);
  }
@@ -369,14 +407,14 @@ function stepApocalypse(world){
  for(const s of c.settlements){
   const cell=s.y*90+s.x,localFood=world.plants[cell]||0;
   s.food=Math.max(0,s.food+(localFood*.7+globalWater*.15)*5-s.population*.19);
-  if(s.food<Math.max(4,s.population*.35)){const loss=Math.max(0,Math.ceil(s.population*.035));s.population=Math.max(0,s.population-loss);a.casualties+=loss;}
+  if(s.food<Math.max(4,s.population*.35)){const loss=Math.max(0,Math.ceil(s.population*.035));s.population=Math.max(0,s.population-loss);a.casualties+=loss;a.causes=a.causes||{flood:0,impacts:0,starvation:0};a.causes.starvation+=loss;}
   else if(s.food>s.population*.9&&s.housing>s.population*.5)s.population+=Math.max(0,Math.floor(s.population*.008));
   s.housing=Math.min(100,s.housing+1.2);
  }
  c.population=c.settlements.reduce((n,s)=>n+s.population,0);
  if(c.population===0){a.stage="humanity lost";logEvent(world,"The last human settlement has fallen. The archive remembers what happened.");}
  else if(c.population>0&&a.turns%4===0){a.stage="survival and rebuilding";logEvent(world,"Survivors adapt: the leader orders food, shelter and recovery.");}
- if(a.turns%4===0){c.history.push({year:100,population:c.population,settlements:c.settlements.length,technology:c.technology,era:"after the end"});autonomousLeader(world);}
+ if(a.turns%4===0){c.history.push({year:END_YEAR,population:c.population,settlements:c.settlements.length,technology:c.technology,era:"after the end"});autonomousLeader(world);}
  stepSettlementLife(world);
- world.year=100;world.season=(world.season+1)%4;
+ world.year=END_YEAR;world.season=(world.season+1)%4;
 }

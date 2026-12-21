@@ -4,6 +4,9 @@ Version 1.0.1 · Static mobile-first browser application · No runtime dependenc
 
 ATLAS is an experimental spatial ecosystem and civilization simulator. Its Earth-like baseline runs automatically; optional disasters and experiments let you explore how the living planet responds.
 
+## v1.4: survivors rebuild and learn
+The world ends at year 100, but a small band always survives. The next world starts from those survivors, who keep half their knowledge and prepare earlier for whatever killed most people last time.
+
 ## v1.3: production chains and worker crews
 
 Settlements now run a small economy. Worker crews of farmers, woodcutters, quarriers, miners, crafters and builders walk between town and nearby work sites. Fields feed people, forests become planks, stone and ore become tools, and builders turn materials into houses, granaries, workshops and smithies over several seasons. Winter burns firewood. A Production chains panel shows each settlement's stockpiles, needs, labour and current construction. The terrain is now drawn smoothly instead of as a blocky grid.

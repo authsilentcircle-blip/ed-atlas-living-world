@@ -1,7 +1,7 @@
 // Run with: npm test
 import assert from "node:assert/strict";
 import {
-  createWorld, stepYear, getStats, triggerEvent, saveWorld, loadWorld, startNextWorld
+  createWorld, stepYear, getStats, triggerEvent, saveWorld, loadWorld, startNextWorld, MIN_SURVIVORS
 } from "../src/world.js";
 import { runPairedExperiment, runReplicatedExperiment } from "../src/experiments.js";
 import { civilizationStats, applyLeaderDirective, leaderContext } from "../src/civilization.js";
@@ -144,6 +144,17 @@ for(let i=0;i<12;i++)stepYear(apocalypse);
 assert.equal(apocalypse.year,100,"calendar never advances beyond 100");
 assert.ok(apocalypse.apocalypse.turns>0,"post-end survival continues in turns");
 assert.ok(Number.isFinite(apocalypse.civilization.population),"survivor population remains finite");
+// v1.4: humanity is never wiped out, and the next cycle starts from the survivors with lessons.
+for(let i=0;i<60;i++)stepYear(apocalypse);
+assert.ok(apocalypse.civilization.population>=MIN_SURVIVORS,"a survivor band always remains after the disasters");
+const rebornCycle=startNextWorld(apocalypse);
+assert.equal(rebornCycle.civilization.settlements.length,1,"survivors rebuild from a single refuge");
+assert.ok(rebornCycle.civilization.population>=MIN_SURVIVORS&&rebornCycle.civilization.population<=60,"next world starts with few people");
+assert.ok(rebornCycle.civilization.lessons&&rebornCycle.civilization.lessons.prepYears>10,"leader prepares earlier after a catastrophe");
+assert.ok(rebornCycle.civilization.lessons.notes.length===1,"lesson from the last world is recorded");
+const reborn2=startNextWorld({...rebornCycle,apocalypse:{causes:{flood:1,impacts:0,starvation:50},turns:48}});
+assert.ok(reborn2.civilization.lessons.foodBuffer>rebornCycle.civilization.lessons.foodBuffer,"starvation teaches bigger food stores");
+assert.ok(reborn2.legacyArchive.length===2,"world archive keeps every past cycle");
 const postSave=saveWorld(apocalypse);
 assert.equal(JSON.parse(stored).version,7,"new saves use v1.1 persistence format");
 const postLoad=loadWorld();
