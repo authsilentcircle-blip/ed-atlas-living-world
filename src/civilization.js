@@ -106,7 +106,7 @@ export function autonomousLeader(world){
    else {action="plant_crops";policy="food-first";reason="Restart cultivation on the safest surviving ground.";}
  }else if(world.year>=2900){
    action=totalFood<pop*1.4?"store_food":"build_housing";policy="conservation";
-   reason="Prepare food stores and protected shelters for the prophesied year 3000.";
+   reason="Prepare food stores and protected shelters for the prophesied year 100.";
  }else if(totalFood<pop*1.1){action="plant_crops";policy="food-first";reason="Food reserves are low; expand cultivation.";}
  else if(c.settlements.some(s=>s.housing<s.population*.55)){action="build_housing";policy="growth";reason="Expand shelter before population pressure rises.";}
  else if(c.technology<technologies.length){action="research";policy="knowledge";reason="Advance practical knowledge for future generations.";}

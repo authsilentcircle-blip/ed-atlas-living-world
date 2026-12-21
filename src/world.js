@@ -72,7 +72,7 @@ function neighbours(i, width, height) {
 const seasonalFactor = season => [1.12, 1, .78, .55][season];
 
 export function stepYear(world) {
-  if(world.year>=3000){stepApocalypse(world);return getStats(world);}
+  if(world.year>=100){stepApocalypse(world);return getStats(world);}
   const { width, height } = CONFIG, n = width * height, p = world.params;
   const season = world.season, rain = clamp(p.rainfall / 100);
   const temp = p.temperature, landFertility = clamp(p.fertility / 100);
@@ -179,7 +179,7 @@ export function stepYear(world) {
   const stats = getStats(world);
   world.tick++;
   world.season = (world.season + 1) % 4;
-  if (world.season === 0) { world.year=Math.min(3000,world.year+1); stepCivilization(world); if(world.year===3000&&!world.apocalypse)beginApocalypse(world); }
+  if (world.season === 0) { world.year=Math.min(100,world.year+1); stepCivilization(world); if(world.year===100&&!world.apocalypse)beginApocalypse(world); }
   if(!world.apocalypse)stepSettlementLife(world);
   stats.year = world.year;
   world.pressure = clamp(
@@ -345,13 +345,13 @@ export function startNextWorld(previous) {
 }
 
 function beginApocalypse(world){
- const c=world.civilization;world.apocalypse={active:true,stage:"the great flood",turns:0,impactCount:0,startedAt:3000,casualties:0,records:[]};
+ const c=world.civilization;world.apocalypse={active:true,stage:"the great flood",turns:0,impactCount:0,startedAt:100,casualties:0,records:[]};
  const before=c.population;let survivors=0;
  for(const s of c.settlements){s.population=Math.max(0,Math.floor(s.population*.32));s.food*=.45;s.housing*=.7;survivors+=s.population;}
  c.population=survivors;world.apocalypse.casualties=before-survivors;
  for(let i=0;i<world.water.length;i++){if(world.elevation[i]<.66)world.water[i]=Math.min(1,world.water[i]+.72);if(world.elevation[i]>.78)world.water[i]=Math.max(0,world.water[i]-.08);world.plants[i]*=.48;world.grazers[i]*=.4;world.predators[i]*=.5;}
- const msg="YEAR 3000: THE GREAT FLOOD. The old world is broken. Humanity must survive with what remains.";
- logEvent(world,msg);rememberWorldEvent(world,msg);c.memory=c.memory||[];c.memory.push({year:3000,type:"civilization_memory",message:"The Great Flood began. The leader remembers the lost world and must rebuild."});
+ const msg="YEAR 100: THE GREAT FLOOD. The old world is broken. Humanity must survive with what remains.";
+ logEvent(world,msg);rememberWorldEvent(world,msg);c.memory=c.memory||[];c.memory.push({year:100,type:"civilization_memory",message:"The Great Flood began. The leader remembers the lost world and must rebuild."});
 }
 function stepApocalypse(world){
  const a=world.apocalypse;if(!a){beginApocalypse(world);return;}
@@ -376,7 +376,7 @@ function stepApocalypse(world){
  c.population=c.settlements.reduce((n,s)=>n+s.population,0);
  if(c.population===0){a.stage="humanity lost";logEvent(world,"The last human settlement has fallen. The archive remembers what happened.");}
  else if(c.population>0&&a.turns%4===0){a.stage="survival and rebuilding";logEvent(world,"Survivors adapt: the leader orders food, shelter and recovery.");}
- if(a.turns%4===0){c.history.push({year:3000,population:c.population,settlements:c.settlements.length,technology:c.technology,era:"after the end"});autonomousLeader(world);}
+ if(a.turns%4===0){c.history.push({year:100,population:c.population,settlements:c.settlements.length,technology:c.technology,era:"after the end"});autonomousLeader(world);}
  stepSettlementLife(world);
- world.year=3000;world.season=(world.season+1)%4;
+ world.year=100;world.season=(world.season+1)%4;
 }

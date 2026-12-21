@@ -34,7 +34,7 @@ export function createUI(getWorld, actions) {
     drawWildlife();
 
     $("year-value").textContent = String(world.year).padStart(4, "0");
-    const era=$("apocalypse-status");if(era)era.textContent=world.apocalypse?("YEAR 3000 · "+world.apocalypse.stage.toUpperCase()+" · IMPACTS "+world.apocalypse.impactCount):"THE WORLD HAS NOT ENDED";
+    const era=$("apocalypse-status");if(era)era.textContent=world.apocalypse?("YEAR 100 · "+world.apocalypse.stage.toUpperCase()+" · IMPACTS "+world.apocalypse.impactCount):"THE WORLD HAS NOT ENDED";
     const memory=$("leader-memory");if(memory)memory.textContent=String(world.civilization.memory?.length||0)+" remembered events and decisions";
     const people = civilizationStats(world.civilization);
     $("human-population").textContent = people.population.toLocaleString("en-IN");
@@ -243,7 +243,7 @@ export function createUI(getWorld, actions) {
     setKeyStatus("Immortal AI is reviewing this world and its memories…");
     try {
       const context = leaderContext(world);
-      const prompt = "You are the same immortal AI steward across every ATLAS world cycle. You live alongside humanity, make practical decisions for its survival, and remember previous worlds. Learn from earlier failures and successes; do not repeat recorded harmful decisions. The world restarts at year 1 after the year-3000 catastrophe, but your memory survives. Choose exactly one action from plant_crops, build_housing, store_food, research, protect_forest, celebrate. Choose policy from balanced, food-first, growth, knowledge, conservation. Return ONLY JSON with keys action, policy, mood, reason. Keep reason under 160 characters. Current world and memory: " + JSON.stringify(context);
+      const prompt = "You are the same immortal AI steward across every ATLAS world cycle. You live alongside humanity, make practical decisions for its survival, and remember previous worlds. Learn from earlier failures and successes; do not repeat recorded harmful decisions. The world restarts at year 1 after the year-100 catastrophe, but your memory survives. Choose exactly one action from plant_crops, build_housing, store_food, research, protect_forest, celebrate. Choose policy from balanced, food-first, growth, knowledge, conservation. Return ONLY JSON with keys action, policy, mood, reason. Keep reason under 160 characters. Current world and memory: " + JSON.stringify(context);
       const raw = await geminiGenerate(key, prompt, 220), match = raw.match(/\{[\s\S]*\}/);
       const directive = JSON.parse(match ? match[0] : raw);
       if (!applyLeaderDirective(getWorld(), directive)) throw new Error("Gemini replied, but its action was not supported by ATLAS.");

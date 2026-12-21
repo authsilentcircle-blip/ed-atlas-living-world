@@ -12,7 +12,7 @@ ATLAS is a free, mobile-first living-world and civilization simulator hosted on 
 - Begin with a healthy Earth-like planet suitable for human life.
 - Planet handles ordinary water/hydrology and ecological cycles automatically; drought, rain, wildfire, cold and nutrient interventions are optional player controls.
 - Simulation advances while the page is open and running.
-- AI steward should persist its chronicle across world cycles; year 3000 triggers cycle end/rebirth.
+- AI steward should persist its chronicle across world cycles; year 100 triggers cycle end/rebirth.
 - Prioritize visible humans/settlements, a useful 2D/3D map, mobile performance, reliable saves and working AI controls.
 - Be honest about limits: humans are currently aggregate population/settlement models, not individually simulated agents; browser AI is not a cloud process and stops when the page is closed.
 
